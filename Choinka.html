@@ -1,0 +1,4026 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>Choinka 3D</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #061619;
+      color: #e3f3eb;
+      font: 15px/1.5 system-ui;
+    }
+    main {
+      max-width: 1180px;
+      margin: auto;
+      padding: 3vw;
+      display: grid;
+      grid-template-columns: 1fr 375px;
+      gap: 26px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      grid-column: 1/-1;
+    }
+    small,
+    output {
+      color: #92dec4;
+    }
+    small {
+      letter-spacing: 0.18em;
+      font: 12px monospace;
+    }
+    h1 {
+      font: normal 38px Georgia;
+      margin: 4px 0;
+    }
+    article,
+    details {
+      border: 1px solid #264440;
+      border-radius: 18px;
+      background: #0d2224;
+      padding: 18px;
+      margin-bottom: 12px;
+    }
+    article {
+      background: radial-gradient(ellipse at 50% 62%, #143a3b, transparent 70%);
+      align-self: start;
+      position: sticky;
+      top: 15px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      background: #173638;
+      color: inherit;
+      border: 1px solid #396260;
+      border-radius: 9px;
+      padding: 8px 11px;
+      max-width: 100%;
+      margin: 4px 0;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover,
+    button.sel {
+      border-color: #8de2b6;
+      color: #aff2ce;
+    }
+    button.primary {
+      background: #acecc3;
+      color: #0a2522;
+      font-weight: 650;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    label {
+      display: block;
+      margin: 10px 0;
+      color: #b1cec7;
+    }
+    input[type="number"] {
+      width: 88px;
+    }
+    input[type="range"] {
+      accent-color: #91dfbc;
+      vertical-align: middle;
+    }
+    p {
+      color: #adcbc6;
+      margin: 10px 0;
+    }
+    canvas {
+      width: 100%;
+      height: min(61vh, 670px);
+      touch-action: none;
+      cursor: grab;
+    }
+    #showcase,
+    #tones {
+      border-block: 1px solid #264440;
+      padding: 10px 0;
+      margin: 12px 0;
+    }
+    #filmPanel label:has(input[type="range"]) {
+      display: grid;
+      grid-template-columns: 102px 1fr 48px;
+      align-items: center;
+      gap: 4px;
+    }
+    #filmPanel input[type="range"] {
+      width: 100%;
+      min-width: 0;
+      padding: 0;
+    }
+    #filmPanel label span {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    #favScene {
+      color: #ffd27a;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+    #tiles {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      max-height: 208px;
+      overflow: auto;
+      margin: 8px 0;
+    }
+    #tiles button {
+      padding: 2px;
+      margin: 0;
+      background: #051316;
+      min-width: 0;
+      font: 11px monospace;
+    }
+    #tiles canvas {
+      display: block;
+      cursor: pointer;
+      height: auto;
+      touch-action: pan-y;
+    }
+    #tiles .sel {
+      border: 2px solid #acecc3;
+      background: #224548;
+    }
+    #filmCanvas {
+      width: min(100%, 240px);
+      height: auto;
+      display: block;
+      margin: auto;
+      cursor: default;
+      border-radius: 12px;
+      background: black;
+    }
+    #filmPanel video {
+      cursor: default;
+      max-height: 160px;
+    }
+    video {
+      width: 100%;
+      cursor: crosshair;
+    }
+    video:not([src]) {
+      display: none;
+    }
+    output {
+      display: block;
+      min-height: 24px;
+    }
+    b {
+      color: #f4cd94;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    #fx {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    @media (max-width: 850px) {
+      main {
+        display: block;
+      }
+      article {
+        position: static;
+      }
+      canvas {
+        height: 45vh;
+      }
+      h1 {
+        font-size: 29px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div>
+        <small>ESP32-C6 / WS2812</small>
+        <h1>Choinka 3D</h1>
+      </div>
+      <button id="usb" class="primary">Połącz USB</button>
+    </header>
+    <article>
+      <div class="row">
+        <small id="source"></small><button id="front">Widok z przodu</button>
+      </div>
+      <canvas id="tree"></canvas>
+      <div class="row">
+        <label><input id="rotate" type="checkbox" checked /> Obrót</label
+        ><label><input id="wire" type="checkbox" /> Taśma</label
+        ><label><input id="quality" type="checkbox" /> Pokaż braki</label>
+      </div>
+      <label hidden id="outlineControl"
+        ><input id="outline" type="checkbox" checked /> Linie pomocnicze · tylko
+        w podglądzie</label
+      >
+      <p id="textInfo" hidden></p>
+      <div id="stats"></div>
+      <p id="legend" hidden>
+        Miętowy — dwie osie poziome. Żółty — jedna. Czerwony — brak pomiaru.
+      </p>
+      <output id="msg" aria-live="polite"
+        >Obróć model myszą. Do połączenia użyj Chrome lub Edge na
+        komputerze.</output
+      >
+    </article>
+    <section>
+      <details open>
+        <summary>1　Taśma i efekty</summary>
+        <div class="row">
+          <label
+            >Liczba LED
+            <input type="number" min="1" max="720" id="num" value="667"
+          /></label>
+          <label
+            >Zwoje <input type="number" min="1" max="40" id="turns" value="6"
+          /></label>
+        </div>
+        <p id="powerInfo">Limit szacunkowy 1 A. Wybierz tryb w sekcji 3.</p>
+        <div id="fx"></div>
+        <p id="motion" hidden></p>
+        <label
+          >Napis <input id="caption" value="WESOŁYCH ŚWIĄT" maxlength="32"
+        /></label>
+        <div id="captionOptions" hidden>
+          <label
+            >Ruch napisu
+            <select id="smooth">
+              <option>Skokowy</option>
+              <option>Płynny</option>
+              <option selected>Płynny z korektą położenia</option>
+            </select>
+          </label>
+          <label
+            ><input id="autoWidth" type="checkbox" checked /> Auto · szerokość i
+            okno</label
+          >
+          <label
+            >Szerokość litery · <strong id="widthRead">5 × 5</strong><br />
+            <input
+              id="letterWidth"
+              type="range"
+              min="5"
+              max="10"
+              value="5"
+              step="1"
+              style="width: 95%"
+            />
+          </label>
+          <label
+            ><input id="autoRate" type="checkbox" checked /> Auto · tempo</label
+          >
+          <label
+            >Prędkość napisu · <strong id="rateLabel">5,6 kol./s</strong><br />
+            <input
+              id="rate"
+              type="range"
+              min="6"
+              max="45"
+              value="33"
+              step="1"
+              style="width: 95%"
+          /></label>
+          <label
+            >Odstęp w kolumnach <strong id="gapRead">1</strong><br />
+            <input type="range" min="0" max="6" step="1" value="1" id="gap"
+          /></label>
+          <label
+            >Kolor napisu
+            <select id="ink">
+              <option>Złoty</option>
+              <option>Biały</option>
+              <option>Kolorowe litery</option>
+              <option selected>Płynna tęcza</option>
+              <option>Czerwień i zieleń</option>
+            </select></label
+          >
+        </div>
+        <label
+          >Jasność <input type="range" id="level" min="1" max="255" value="110"
+        /></label>
+        <label
+          ><input id="frontOnly" type="checkbox" /> Światło tylko z przodu ·
+          jaśniej przy tym samym prądzie</label
+        >
+        <button id="upload" class="primary">Zapisz mapę i napis w XIAO</button>
+        <button id="play">Włącz efekt</button> <button id="off">Wyłącz</button>
+        <p>Zacznij od modelu spirali. Po skanie zapisz mapę ponownie.</p>
+      </details>
+      <details id="filmPanel">
+        <summary>Film i animacja z komputera</summary>
+        <div id="showcase">
+          <div class="row">
+            <small>GALERIA · 150</small><span id="amount"></span>
+          </div>
+          <div class="row">
+            <select id="category" aria-label="Kategoria">
+              <option value="">Wszystkie</option>
+              <option value="fav">★ Ulubione</option>
+            </select>
+            <select id="variant" aria-label="Styl">
+              <option value="">Każdy styl</option>
+            </select>
+          </div>
+          <details style="padding: 8px 10px; margin: 6px 0">
+            <summary>Miniatury</summary>
+            <div id="tiles"></div>
+          </details>
+          <select id="scene" aria-label="Animacja" style="width: 100%"></select>
+          <div class="row">
+            <button id="prevScene" aria-label="Poprzednia animacja">◀</button>
+            <button id="runScene" class="primary">Odtwórz</button>
+            <button id="nextScene" aria-label="Następna animacja">▶</button>
+            <button
+              id="favScene"
+              aria-label="Ulubione"
+              title="Dodaj lub usuń z ulubionych"
+            >
+              ☆
+            </button>
+          </div>
+          <label><input id="cycleScene" type="checkbox" /> Pokaz co 8 s</label>
+          <label
+            >Tempo
+            <input
+              id="sceneSpeed"
+              type="range"
+              min="25"
+              max="200"
+              value="100"
+              step="5" />
+            <span></span
+          ></label>
+          <p id="saveWarning" hidden>
+            Przeglądarka blokuje zapis. Ulubione zostaną tylko do zamknięcia
+            strony.
+          </p>
+        </div>
+        <canvas id="filmCanvas" width="128" height="128"></canvas>
+        <output id="filmStatus"></output>
+        <button class="primary" id="stream">Wyślij przez USB</button>
+        <button id="endFilm">Zakończ film</button>
+        <div id="tones">
+          <label
+            >Obraz na LED
+            <select id="tone">
+              <option value="soft">Miękkie światło</option>
+              <option value="vivid">Wyraźny kształt</option>
+              <option value="dark">Ciemny film</option>
+              <option value="raw">Liniowo</option>
+              <option value="manual">Własne</option>
+            </select>
+          </label>
+          <label
+            >Gamma
+            <input
+              id="gamma"
+              type="range"
+              min="40"
+              max="240"
+              value="100"
+              step="5" />
+            <span></span
+          ></label>
+          <label
+            >Kompresja
+            <input id="compress" type="range" min="0" max="100" value="25" />
+            <span></span
+          ></label>
+          <label
+            >Próg czerni
+            <input id="black" type="range" min="0" max="50" value="4" />
+            <span></span
+          ></label>
+          <label
+            >Rozmiar
+            <input id="zoomFilm" type="range" min="50" max="180" value="100" />
+            <span></span
+          ></label>
+          <label
+            >Pion
+            <input id="yFilm" type="range" min="-40" max="40" value="0" />
+            <span></span
+          ></label>
+          <button id="resetFilm">Przywróć ustawienia</button>
+        </div>
+        <p>Własny film lub przykłady</p>
+        <input id="filmFile" type="file" accept="video/*" />
+        <video id="filmSource" playsinline muted loop controls></video>
+        <button id="demoFilm">Przykład</button>
+        <button id="showFilm">Podgląd filmu</button>
+        <label
+          >Rzut
+          <select id="projection">
+            <option value="xy">Z przodu</option>
+            <option value="wrap">Wokół pnia 360°</option>
+            <option value="visible">Tylko diody ze skanu przodu</option>
+          </select></label
+        >
+        <label
+          >Kadr
+          <select id="fit">
+            <option value="cover">Wypełnij</option>
+            <option value="contain">Cały obraz</option>
+            <option value="stretch">Rozciągnij</option>
+          </select></label
+        >
+        <p>
+          Włącz XIAO i pozostaw kartę aktywną. Film działa bez dźwięku. Po
+          zakończeniu wraca poprzedni efekt.
+        </p>
+      </details>
+      <details open>
+        <summary>2　Pomiar kamerą</summary>
+        <p>
+          Ustaw nieruchomo laptop lub telefon na wysokości środka choinki. Zmieść
+          całą taśmę w kadrze. Zgaś światło. Kliknij Mapuj i odejdź od choinki.
+          Pomiar 600 diod trwa kilka minut. Nie zasłaniaj kadru.
+        </p>
+        <button id="camera">Włącz kamerę</button>
+        <video id="video" muted playsinline></video>
+        <div>
+          <select id="side">
+            <option>Przód</option>
+            <option>Prawa strona</option>
+            <option>Tył</option>
+            <option>Lewa strona</option>
+          </select>
+          <button id="scan" class="primary">Mapuj</button>
+        </div>
+        <p id="counts"></p>
+        <details id="capturePanel">
+          <summary>Zdjęcie i film z kamery</summary>
+          <p>
+            Włącz kamerę i wybierz stronę. Ustaw efekt na XIAO. Sprawdź, czy
+            kadr nie zawiera prywatnych informacji.
+          </p>
+          <button id="photo">Zdjęcie do ZIP</button>
+          <label
+            >Długość filmu
+            <select id="duration">
+              <option value="8">8 s</option>
+              <option value="24" selected>24 s · trzy bryły</option>
+            </select></label
+          >
+          <button id="movie">Nagraj film do ZIP</button>
+          <a id="saveCapture" hidden style="color: #aff2ce" download
+            >Pobierz ostatni ZIP</a
+          >
+          <output id="recordStatus" aria-live="polite"></output>
+          <p>
+            ZIP zawiera obraz z kamery, podgląd, mapę i ustawienia panelu, w tym
+            napis. Bez dźwięku. Plik zostaje na tym komputerze.
+          </p>
+        </details>
+        <p>
+          Jedno ujęcie z przodu wystarcza. Boki i tył są wtedy obliczone
+          z owinięcia taśmy. Aby je zmierzyć, okrąż choinkę w prawo co 90°
+          i kliknij Mapuj w każdym miejscu. Panel sam wybiera następną stronę.
+        </p>
+        <label
+          >Korekta LED nr <input id="idx" type="number" value="1" min="1" />
+          <button id="locate">Wskaż LED</button></label
+        >
+        <p>Kliknij pozycję diody na obrazie kamery. Numer wzrośnie o 1.</p>
+        <button id="clear">Usuń ujęcie</button>
+        <button id="download">Zapisz JSON</button>
+        <label
+          >Wczytaj pomiary <input id="file" type="file" accept=".json"
+        /></label>
+      </details>
+      <details>
+        <summary>3　Wi-Fi, zasilanie i aktualizacja</summary>
+        <p>
+          Puste pola zachowują poprzednie dane. Pierwszą konfigurację wykonaj
+          przez USB. Błędne dane Wi-Fi poprawisz również przez USB.
+        </p>
+        <label>Sieć Wi-Fi 2,4 GHz <input id="ssid" autocomplete="off" /></label>
+        <label
+          >Hasło Wi-Fi
+          <input type="password" id="wifi" autocomplete="new-password"
+        /></label>
+        <label
+          >Nowe hasło panelu, tylko przez USB
+          <input type="password" id="panelPass" autocomplete="new-password"
+        /></label>
+        <details>
+          <summary>Home Assistant przez MQTT, opcjonalnie</summary>
+          <label
+            >Adres brokera
+            <input id="broker" placeholder="mqtt://192.168.1.10:1883"
+          /></label>
+          <label>Użytkownik <input id="mqttUser" autocomplete="off" /></label>
+          <label
+            >Hasło MQTT
+            <input type="password" id="pass" autocomplete="new-password"
+          /></label>
+          <label
+            >Identyfikator, puste = automatyczny
+            <input id="deviceId" placeholder="choinka_a1b2c3"
+          /></label>
+          <label
+            >Certyfikat CA dla mqtts://
+            <input id="brokerCa" type="file" accept=".pem,.crt"
+          /></label>
+          <p>Adres mqtt:// nie szyfruje hasła. Używaj go tylko w swojej sieci.</p>
+        </details>
+        <button id="net">Zapisz i uruchom ponownie</button>
+        <button id="status">Sprawdź połączenie</button>
+        <output id="report"></output>
+        <hr />
+        <p>
+          Użyj osobnego zasilacza 5 V z ograniczeniem prądowym. Nie podłączaj 10
+          m taśmy do pinu 5 V płytki. Auto szacuje prąd średni. Rezerwuje 200 mA
+          dla XIAO i 1 mA na każdą diodę z pola liczby LED. Reszta zostaje na światło. Po
+          restarcie Auto włącza Pierścienie. Szczyty mogą przekraczać 1 A.
+        </p>
+        <button id="autoBudget">Auto 1 A · WS2812B</button>
+        <p>
+          Tryb z pomiarem. Zmierz pobór obu wygaszonych taśm i dodaj zapas.
+          Wartość 0 blokuje świecenie. Płytka ma rezerwę 420 mA.
+        </p>
+        <label
+          >Taśmy w spoczynku (mA)
+          <input id="idle" type="number" min="0" max="1000" step="1"
+        /></label>
+        <button id="saveIdle">Zapisz pomiar</button>
+        <div id="otaBox" hidden>
+          <hr />
+          <label
+            >Aktualizacja-C6.bin <input id="otaFile" type="file" accept=".bin"
+          /></label>
+          <button id="ota">Wgraj firmware</button>
+          <button id="restart">Uruchom ponownie</button>
+          <output id="otaResult"></output>
+        </div>
+      </details>
+    </section>
+  </main>
+  <script>
+// Pozycje diod z pomiarów kamery. views: przód, prawa, tył, lewa; każdy to [u, v] albo null.
+// Zmierzone osie zostają bez zmian. Braki uzupełnia kąt owinięcia taśmy wokół pnia.
+function model(n, views, turns) {
+  const TAU = Math.PI * 2;
+  const wrap = (a) => a - TAU * Math.round(a / TAU);
+  const seen = (view) => view?.filter(Boolean).length >= 2;
+  // Skala każdego ujęcia wynika ze skrajnych zmierzonych diod.
+  const axes = views.map((view, k) => {
+    if (!seen(view)) return [];
+    const bounds = [0, 1].map((j) => {
+      const v = view.filter(Boolean).map((p) => p[j]);
+      return [Math.min(...v), Math.max(...v)];
+    });
+    return view.map(
+      (p) =>
+        p &&
+        p.map((v, j) => {
+          const [a, b] = bounds[j];
+          const u = b - a > 0.02 ? (v - a) / (b - a) : 0.5;
+          return j === 0 && (k === 1 || k === 2) ? 1 - u : u;
+        }),
+    );
+  });
+  const points = Array.from({ length: n }, (_, i) => {
+    const y = i / Math.max(1, n - 1),
+      angle = y * turns * TAU;
+    const r = 0.035 + 0.465 * Math.sqrt(y);
+    const fallback = [0.5 + r * Math.sin(angle), y, 0.5 + r * Math.cos(angle)];
+    const coords = [[], [], []];
+    axes.forEach((v, k) => {
+      if (v[i]) {
+        coords[k % 2 ? 2 : 0].push(v[i][0]);
+        coords[1].push(v[i][1]);
+      }
+    });
+    return {
+      grade: Number(!!coords[0].length) + Number(!!coords[2].length),
+      known: coords.map((a) => a.length > 0),
+      xyz: coords.map((a, j) =>
+        a.length ? a.reduce((s, v) => s + v, 0) / a.length : fallback[j],
+      ),
+    };
+  });
+  const measured = points.flatMap((p, i) => (p.known[1] ? [i] : []));
+  if (measured.length) {
+    // Wysokość: liniowo wzdłuż taśmy, na końcach bez zmian.
+    fill(points.map((p) => (p.known[1] ? p.xyz[1] : null))).forEach(
+      (y, i) => (points[i].xyz[1] = y),
+    );
+    if (measured.length >= 20) wind();
+    else
+      for (const j of [0, 2])
+        if (points.some((p) => p.known[j]))
+          fill(points.map((p) => (p.known[j] ? p.xyz[j] : null))).forEach(
+            (v, i) => (points[i].xyz[j] = v),
+          );
+  }
+  return points.map(({ grade, xyz }) => ({ grade, xyz }));
+
+  function fill(values) {
+    const out = values.slice();
+    let prev = -1;
+    for (let i = 0; i <= values.length; i++) {
+      if (i < values.length && values[i] === null) continue;
+      for (let k = prev + 1; k < i; k++)
+        out[k] =
+          prev < 0
+            ? values[i]
+            : i === values.length
+              ? values[prev]
+              : values[prev] + ((values[i] - values[prev]) * (k - prev)) / (i - prev);
+      prev = i;
+    }
+    return out;
+  }
+  // Środek i pół szerokości choinki na danej wysokości w jednym ujęciu.
+  function outline(view) {
+    const all = view.filter(Boolean);
+    return (y) => {
+      let near = [];
+      for (let d = 0.09; near.length < 12 && d <= 1.1; d *= 1.5)
+        near = all.filter((p) => Math.abs(p[1] - y) <= d);
+      const u = near.map((p) => p[0]);
+      const a = Math.min(...u), b = Math.max(...u);
+      return [(a + b) / 2, Math.max(0.03, (b - a) / 2)];
+    };
+  }
+  function wind() {
+    const outlines = axes.map((v) => (v.some(Boolean) ? outline(v) : null));
+    // Skrajna widoczna dioda leży około 75° od osi kamery.
+    const EDGE = Math.sin((75 * Math.PI) / 180);
+    const angle = points.map((p, i) => {
+      let sx = 0, cz = 0;
+      axes.forEach((view, k) => {
+        if (!view[i]) return;
+        const [c, h] = outlines[k](view[i][1]);
+        let s = Math.max(-1, Math.min(1, (view[i][0] - c) / h)) * EDGE;
+        if (k === 1 || k === 2) s = -s;
+        const a = Math.asin(s) + (k * Math.PI) / 2, w = Math.cos(Math.asin(s));
+        sx += w * Math.sin(a);
+        cz += w * Math.cos(a);
+      });
+      return sx || cz ? Math.atan2(sx, cz) : null;
+    });
+    const known = angle.flatMap((a, i) => (a === null ? [] : [i]));
+    // Kierunek i tempo owinięcia z sąsiednich zmierzonych diod.
+    const rates = [];
+    for (let k = 1; k < known.length; k++) {
+      const a = known[k - 1], b = known[k];
+      if (b - a <= 3) rates.push([a, wrap(angle[b] - angle[a]) / (b - a)]);
+    }
+    const way = rates.reduce((s, r) => s + r[1], 0) < 0 ? -1 : 1;
+    const rate = (i) => {
+      const near = rates
+        .slice()
+        .sort((a, b) => Math.abs(a[0] - i) - Math.abs(b[0] - i))
+        .slice(0, 40)
+        .map((r) => Math.abs(r[1]))
+        .sort((a, b) => a - b);
+      return near.length ? near[near.length >> 1] : (turns * TAU) / n;
+    };
+    // Kąt między dwiema zmierzonymi diodami.
+    function travel(a, b) {
+      let step = wrap(angle[b] - angle[a]);
+      if (b - a <= 3) return step;
+      // Niewidoczna taśma idzie dalej za choinką. Nie wraca przez przód.
+      if (step * way < 0 && Math.abs(step) > Math.PI / 3) step += way * TAU;
+      // Tyle pełnych obrotów, ile wynika z długości niewidocznej taśmy.
+      const expected = ((rate(a) + rate(b)) / 2) * (b - a);
+      let best = step;
+      for (let m = 1; m < 40; m++) {
+        const next = step + way * m * TAU;
+        if (Math.abs(Math.abs(next) - expected) < Math.abs(Math.abs(best) - expected))
+          best = next;
+      }
+      return best;
+    }
+    // Pojedyncza dioda widoczna w jednym ujęciu może świecić przez choinkę z tyłu.
+    // Wybierz przód albo tył według diod, które leżą w dłuższych zmierzonych odcinkach.
+    const solid = known.filter(
+      (i) => known.filter((j) => Math.abs(i - j) <= 8).length >= 4,
+    );
+    const sides = points.map((_, i) => axes.flatMap((v, k) => (v[i] ? [k] : [])));
+    for (const i of known) {
+      if (solid.includes(i) || sides[i].length !== 1) continue;
+      const a = solid.findLast((j) => j < i), b = solid.find((j) => j > i);
+      if (a === undefined || b === undefined) continue;
+      const guess = angle[a] + (travel(a, b) * (i - a)) / (b - a);
+      const back = sides[i][0] * Math.PI + Math.PI - angle[i];
+      if (Math.abs(wrap(back - guess)) < Math.abs(wrap(angle[i] - guess))) angle[i] = back;
+    }
+    const theta = angle.slice();
+    for (let k = 1; k < known.length; k++) {
+      const a = known[k - 1], b = known[k];
+      const step = travel(a, b);
+      for (let i = a + 1; i <= b; i++) theta[i] = theta[a] + (step * (i - a)) / (b - a);
+    }
+    const head = known[0], tail = known[known.length - 1];
+    for (let i = 0; i < head; i++) theta[i] = theta[head] - way * rate(head) * (head - i);
+    for (let i = tail + 1; i < n; i++) theta[i] = theta[tail] + way * rate(tail) * (i - tail);
+    const place = [outlines[0] ?? outlines[2], outlines[1] ?? outlines[3]];
+    points.forEach((p, i) => {
+      const y = p.xyz[1];
+      const x = place[0]?.(y), z = place[1]?.(y);
+      const size = (x ?? z)[1];
+      const [cx, hx] = x ?? [0.5, size], [cz, hz] = z ?? [0.5, size];
+      const at = (c, h, v) => Math.max(0, Math.min(1, c + h * Math.max(-1, Math.min(1, v / EDGE))));
+      if (!p.known[0]) p.xyz[0] = at(cx, hx, Math.sin(theta[i]));
+      if (!p.known[2]) p.xyz[2] = at(cz, hz, Math.cos(theta[i]));
+    });
+  }
+}
+globalThis.model = model;
+
+</script>
+  <script>
+// Pięć wierszy. Bit 4 oznacza lewą kolumnę.
+const glyphs = {
+  A: [14, 17, 31, 17, 17],
+  B: [30, 17, 30, 17, 30],
+  C: [15, 16, 16, 16, 15],
+  D: [30, 17, 17, 17, 30],
+  E: [31, 16, 30, 16, 31],
+  F: [31, 16, 30, 16, 16],
+  G: [15, 16, 23, 17, 15],
+  H: [17, 17, 31, 17, 17],
+  I: [14, 4, 4, 4, 14],
+  J: [7, 2, 2, 18, 12],
+  K: [17, 18, 28, 18, 17],
+  L: [16, 16, 16, 16, 31],
+  M: [17, 27, 21, 17, 17],
+  N: [17, 25, 21, 19, 17],
+  O: [14, 17, 17, 17, 14],
+  P: [30, 17, 30, 16, 16],
+  Q: [14, 17, 21, 18, 13],
+  R: [30, 17, 30, 18, 17],
+  S: [15, 16, 14, 1, 30],
+  T: [31, 4, 4, 4, 4],
+  U: [17, 17, 17, 17, 14],
+  V: [17, 17, 17, 10, 4],
+  W: [17, 17, 21, 21, 10],
+  X: [17, 10, 4, 10, 17],
+  Y: [17, 10, 4, 4, 4],
+  Z: [31, 2, 4, 8, 31],
+  0: [14, 19, 21, 25, 14],
+  1: [4, 12, 4, 4, 14],
+  2: [30, 1, 14, 16, 31],
+  3: [30, 1, 14, 1, 30],
+  4: [18, 18, 31, 2, 2],
+  5: [31, 16, 30, 1, 30],
+  6: [14, 16, 30, 17, 14],
+  7: [31, 2, 4, 8, 8],
+  8: [14, 17, 14, 17, 14],
+  9: [14, 17, 15, 1, 14],
+  " ": [0, 0, 0, 0, 0],
+  "!": [4, 4, 4, 0, 4],
+  "?": [14, 17, 2, 0, 2],
+  ".": [0, 0, 0, 0, 4],
+  "-": [0, 0, 14, 0, 0],
+  "♥": [10, 31, 31, 14, 4],
+};
+function letters(text) {
+  const clean = text
+    .toUpperCase()
+    .replaceAll("Ł", "L")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .trim()
+    .replace(/\s+/g, " ");
+  return [...(clean || " ")].slice(0, 32).map((c) => glyphs[c] || glyphs["?"]);
+}
+
+// Dopasuj prostokąt do punktów widocznych od strony widza.
+// Odległość do najbliższej diody musi być mniejsza niż pół kroku na każdej osi.
+function letterGrid(points, front, turns, cols = 5, offsets = [], fit = null) {
+  offsets.length = 0;
+  const half = (cols - 1) / 2;
+  const leds = [];
+  points.forEach((p, i) => {
+    if (front ? !front[i] : p.xyz[2] < 0.5) return;
+    const [x, y] = front ? front[i] : p.xyz;
+    leds.push({ x, y, i });
+  });
+  const none = 65535;
+  let best = { score: Infinity, ids: Array(5 * cols).fill(none) };
+  const bounds = (axis) => {
+    const v = leds.map((p) => p[axis]);
+    return [Math.min(...v), Math.max(...v)];
+  };
+  if (!leds.length) return best.ids;
+  const [left, right] = front ? bounds("x") : [0, 1];
+  const [top, bottom] = front ? bounds("y") : [0, 1];
+  const width = right - left,
+    height = bottom - top;
+  if (!width || !height) return best.ids;
+  const steps = [0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.25];
+  if (turns >= 5 && turns <= 10) steps.push(1 / turns);
+  for (const dy of steps)
+    for (const dx of [
+      ...(cols === 10 ? [0.042, 0.045, 0.048, 0.05, 0.052] : []),
+      ...(fit ? [1 / (cols - 1)] : []),
+      0.055,
+      0.0625,
+      0.07,
+      0.08,
+      0.09,
+      0.1,
+      0.11,
+      0.125,
+      0.14,
+      0.155,
+      0.17,
+      0.19,
+      0.22,
+      0.25,
+    ]) {
+      for (let cy = 0.44; cy <= 0.76; cy += 0.02) {
+        if (cy + 2 * dy > 1.01 || cy - 2 * dy < 0) continue;
+        for (const cx of [0.5, 0.47, 0.53]) {
+          if (dx * half > Math.min(cx, 1 - cx) + 0.01) continue;
+          const ids = Array(5 * cols).fill(none),
+            errors = Array(5 * cols).fill(2);
+          for (const p of leds) {
+            const u = ((p.x - left) / width - cx) / dx + half,
+              v = ((p.y - top) / height - cy) / dy + 2;
+            const x = Math.round(u),
+              y = Math.round(v);
+            if (x < 0 || x >= cols || y < 0 || y > 4) continue;
+            const k = y * cols + x,
+              d = (u - x) ** 2 + (v - y) ** 2;
+            if (d < errors[k]) {
+              errors[k] = d;
+              ids[k] = p.i;
+            }
+          }
+          const missing = ids.reduce((sum, id) => sum + (id === none), 0);
+          const error = errors.reduce((a, b) => a + b, 0) - 2 * missing;
+          let score =
+            error + 2 * missing + 5 * Math.abs(dx - dy) - 2 * (dx + dy);
+          if (fit) {
+            // Najpierw brakujące punkty, potem odchylenia od siatki i proporcje.
+            const ratio = (dx * width * fit.aspect) / (dy * height);
+            const letter = Math.min(
+              cols,
+              Math.max(5, Math.round((4 * 0.8) / ratio) + 1),
+            );
+            const shape = Math.abs(
+              Math.log(((letter - 1) * ratio) / (4 * 0.8)),
+            );
+            score =
+              100 * missing +
+              (3.2 * error) / ids.length +
+              0.42 * shape -
+              0.7 * dy -
+              0.046 * (cols - 5) -
+              0.16 * dx * (cols - 1);
+            if (score < best.score)
+              Object.assign(fit, { score, letter, missing });
+          }
+          if (score < best.score) best = { score, ids, cx, cy, dx, dy };
+        }
+      }
+    }
+  const quantize = (d) => Math.min(3, Math.max(-3, Math.round(d * 8)));
+  for (const i of best.ids) {
+    if (i === none) {
+      offsets.push([0, 0]);
+      continue;
+    }
+    const [x, y] = front ? front[i] : points[i].xyz;
+    const u = ((x - left) / width - best.cx) / best.dx + half;
+    const v = ((y - top) / height - best.cy) / best.dy + 2;
+    offsets.push([quantize(u - Math.round(u)), quantize(v - Math.round(v))]);
+  }
+  return best.ids;
+}
+// Stała mapa wymaga tylko jednego dopasowania, niezależnie od liczby klatek.
+function layouts(points, front, turns, aspect = 1) {
+  const options = [];
+  for (let cols = 5; cols <= 10; cols++) {
+    const fit = {
+      aspect: front ? aspect : 0.85,
+      letter: 5,
+      score: Infinity,
+      missing: cols * 5,
+      cols,
+      offsets: [],
+    };
+    fit.grid = letterGrid(points, front, turns, cols, fit.offsets, fit);
+    options.push(fit);
+  }
+  return options.sort((a, b) => a.score - b.score);
+}
+function pickLayout(options, width) {
+  if (!width) return options[0];
+  return (
+    options.find((o) => o.cols >= width && !o.missing) ??
+    options.filter((o) => !o.missing).sort((a, b) => b.cols - a.cols)[0] ??
+    options[0]
+  );
+}
+function marqueeGrid(points, front, turns, offsets = [], width = 5) {
+  for (const cols of width === 10 ? [10, 9, 7, 5] : [9, 7, 5]) {
+    const ids = letterGrid(points, front, turns, cols, offsets);
+    if (cols === 5 || !ids.includes(65535)) return ids;
+  }
+}
+function marqueeIndex(chars, cols, k, ms, gap = 1) {
+  if (k === undefined) return -1;
+  const stride = 5 + gap,
+    period = (chars.length - 1) * stride + 5 + cols - 1;
+  const x =
+    (Math.floor(ms / 180) + (k % cols) + period - (cols - 5) / 2) % period;
+  const index = Math.floor(x / stride),
+    rows = chars[index];
+  return rows &&
+    x % stride < 5 &&
+    rows[Math.floor(k / cols)] & (16 >> (x % stride))
+    ? index
+    : -1;
+}
+function marqueePixel(...args) {
+  return marqueeIndex(...args) >= 0;
+}
+function letterTint(style, index, row, col, t) {
+  if (style === 0) return [1, 0.6, 0.1];
+  if (style === 1) return [1, 1, 1];
+  if (style === 4) return index % 2 ? [0.04, 1, 0.21] : [1, 0.035, 0.055];
+  let h = style === 2 ? index * 0.381966 : 0.092 * col + 0.071 * row - 0.27 * t;
+  h = (h - Math.floor(h)) * 6;
+  return [Math.abs(h - 3) - 1, 2 - Math.abs(h - 2), 2 - Math.abs(h - 4)].map(
+    (c) => Math.min(1, Math.max(0, c)),
+  );
+}
+function packCell(i, offset = [0, 0]) {
+  if (i === 65535) return [255, 255];
+  return [i & 255, (i >> 8) | ((offset[0] & 7) << 2) | ((offset[1] & 7) << 5)];
+}
+
+function glyphCoverage(bits, x, width) {
+  const a = 5 * x,
+    src = Math.floor(a / width),
+    first = Math.min(5, (src + 1) * width - a);
+  return (
+    ((bits & (16 >> src) ? first : 0) + (bits & (8 >> src) ? 5 - first : 0)) / 5
+  );
+}
+// Liniowe mieszanie mocy RGB po ograniczeniu prądu dla pełnego koloru.
+function textSample(
+  chars,
+  cols,
+  k,
+  ms,
+  gap,
+  style,
+  mode,
+  offset = [0, 0],
+  stepMs = 180,
+  width = 5,
+) {
+  if (k === undefined) return null;
+  const stride = width + gap,
+    period = stride * (chars.length - 1) + width + cols - 1;
+  const row = Math.floor(k / cols),
+    col = k % cols;
+  const x =
+    (mode ? ms / stepMs : Math.floor(ms / stepMs)) +
+    col -
+    Math.max(0, Math.floor((cols - width) / 2)) +
+    (mode === 2 ? offset[0] / 8 : 0);
+  const y = row + (mode === 2 ? offset[1] / 8 : 0);
+  const x0 = Math.floor(x),
+    y0 = Math.floor(y),
+    fx = x - x0,
+    fy = y - y0;
+  const rgb = [0, 0, 0];
+  for (let j = 0; j < 2; j++)
+    for (let h = 0; h < 2; h++) {
+      const r = y0 + j,
+        pos = (x0 + h + period) % period,
+        letter = Math.floor(pos / stride);
+      const w = (h ? fx : 1 - fx) * (j ? fy : 1 - fy);
+      if (w <= 0 || r < 0 || r >= 5 || !chars[letter] || pos % stride >= width)
+        continue;
+      const c = letterTint(style, letter, row, col, ms / 1000);
+      const scale =
+        (w * glyphCoverage(chars[letter][r], pos % stride, width)) /
+        (1 + c[0] + c[1] + c[2]);
+      for (let b = 0; b < 3; b++) rgb[b] += c[b] * scale;
+    }
+  return rgb.some((v) => v > 1e-6) ? rgb : null;
+}
+globalThis.LetterKit = {
+  layouts,
+  pickLayout,
+  glyphCoverage,
+  textSample,
+  packCell,
+  letters,
+  letterGrid,
+  marqueeGrid,
+  marqueePixel,
+  marqueeIndex,
+  letterTint,
+};
+
+</script>
+  <script>
+// Automatyczny pomiar położenia diod. Kamera stoi nieruchomo.
+// 1. Dobierz ekspozycję i zmierz opóźnienie obrazu.
+// 2. Zapal po 16 diod. Pomiń grupy, których kamera nie widzi.
+// 3. W widocznych grupach zapal każdą diodę osobno i zapisz jasne punkty.
+// 4. Wybierz najlepszy ciąg punktów, który może utworzyć taśma o stałym odstępie diod.
+(function () {
+  "use strict";
+
+  const GROUP = 16;
+  const MAX_SIDE = 1280;
+  const SPOTS = 4;
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  // Suma prostokąta w stałym czasie.
+  function integral(image, width, height) {
+    const sums = new Float64Array((width + 1) * (height + 1));
+    for (let y = 0; y < height; y++) {
+      let row = 0;
+      for (let x = 0; x < width; x++) {
+        row += image[y * width + x];
+        sums[(y + 1) * (width + 1) + x + 1] = sums[y * (width + 1) + x + 1] + row;
+      }
+    }
+    return (x, y, r) => {
+      const x0 = Math.max(0, x - r), x1 = Math.min(width, x + r + 1);
+      const y0 = Math.max(0, y - r) * (width + 1), y1 = Math.min(height, y + r + 1) * (width + 1);
+      return (sums[y1 + x1] - sums[y0 + x1] - sums[y1 + x0] + sums[y0 + x0]) /
+        ((x1 - x0) * (y1 - y0) / (width + 1));
+    };
+  }
+
+  // Znajdź ostre punkty, które pojawiły się między klatkami. Szeroka poświata odpada,
+  // bo od środka odejmujemy średnią z otoczenia.
+  function spots(on, off, noise, width, height, limit = SPOTS) {
+    const change = new Float32Array(on.length);
+    for (let i = 0; i < on.length; i++) change[i] = noise[i] > 25 ? 0 : on[i] - off[i];
+    const mean = integral(change, width, height);
+    const wide = Math.max(4, Math.round(width / 110));
+    const score = new Float32Array(on.length), hot = [];
+    for (let y = 1; y < height - 1; y++)
+      for (let x = 1; x < width - 1; x++) {
+        const i = y * width + x;
+        if (change[i] > 6) {
+          score[i] = mean(x, y, 1) - mean(x, y, wide);
+          hot.push(i);
+        }
+      }
+    const found = [];
+    while (found.length < limit) {
+      let best = 0;
+      for (const i of hot) if (score[i] > score[best]) best = i;
+      const peak = score[best];
+      if (peak < 6 || (found.length && peak < found[0].peak * 0.15)) break;
+      const cx = best % width, cy = Math.floor(best / width);
+      let total = 0, sx = 0, sy = 0;
+      for (let y = Math.max(0, cy - wide); y <= Math.min(height - 1, cy + wide); y++)
+        for (let x = Math.max(0, cx - wide); x <= Math.min(width - 1, cx + wide); x++) {
+          const i = y * width + x;
+          if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) <= wide / 2) {
+            const w = Math.max(0, score[i] - peak * 0.4);
+            total += w;
+            sx += w * (x + 0.5);
+            sy += w * (y + 0.5);
+          }
+          score[i] = 0;
+        }
+      found.push({ x: sx / total, y: sy / total, peak });
+    }
+    return found;
+  }
+
+  // Najcięższy ciąg, w którym sąsiednie punkty nie są dalej, niż pozwala długość taśmy.
+  function trace(candidates) {
+    const peaks = candidates.flatMap((c) => (c.length ? [c[0].peak] : [])).sort((a, b) => a - b);
+    if (peaks.length < 2) return candidates.map((c) => c[0] ?? null);
+    const typical = peaks[Math.floor(peaks.length * 0.75)];
+    const steps = [];
+    for (let i = 1; i < candidates.length; i++) {
+      const a = candidates[i - 1][0], b = candidates[i][0];
+      if (a && b && Math.min(a.peak, b.peak) > typical * 0.4) steps.push(Math.hypot(a.x - b.x, a.y - b.y));
+    }
+    steps.sort((a, b) => a - b);
+    // Odbicia dają długie skoki, dlatego odstęp wyznacza dolna połowa z zapasem.
+    const pitch = Math.max(2, steps.length ? steps[Math.floor(steps.length * 0.5)] : 20) * 1.6;
+    const nodes = [];
+    let last = null;
+    candidates.forEach((list, index) => {
+      const from = nodes.length;
+      for (const spot of list) {
+        if (spot.peak < typical * 0.12) continue;
+        // Słaby punkt jest częściej odbiciem niż diodą.
+        const node = { ...spot, index, value: Math.min(1, spot.peak / typical), before: null };
+        let best = 0;
+        for (let k = 0; k < from; k++) {
+          const p = nodes[k];
+          if (p.total > best && Math.hypot(p.x - spot.x, p.y - spot.y) <= pitch * (index - p.index) + 3) {
+            best = p.total;
+            node.before = p;
+          }
+        }
+        node.total = best + node.value;
+        nodes.push(node);
+        if (!last || node.total > last.total) last = node;
+      }
+    });
+    const result = Array(candidates.length).fill(null);
+    const chain = [];
+    for (; last; last = last.before) chain.push(last);
+    // Podziel ciąg na odcinki widoczne bez przerwy. Krótkie albo ciemne odcinki to odbicia.
+    const runs = [];
+    chain.reverse().forEach((p) => {
+      const run = runs[runs.length - 1], q = run?.[run.length - 1];
+      if (q && p.index - q.index <= 6 && Math.hypot(p.x - q.x, p.y - q.y) <= pitch * (p.index - q.index) + 3)
+        run.push(p);
+      else runs.push([p]);
+    });
+    // Taśma zmienia wysokość stopniowo. Krótki odcinek poza wysokością sąsiadów to odbicie, np. od podłogi.
+    const ys = chain.map((p) => p.y).sort((a, b) => a - b);
+    const tall = ys[Math.floor(ys.length * 0.95)] - ys[Math.floor(ys.length * 0.05)];
+    const jumps = (run, k) => {
+      if (run.length > 12) return false;
+      const longer = (q) => q.length > run.length;
+      const a = runs.slice(0, k).reverse().find(longer)?.at(-1), b = runs.slice(k + 1).find(longer)?.[0];
+      if (!a || !b) return false; // na końcach taśmy nie ma z czym porównać
+      const p = run[run.length >> 1];
+      const expected = a.y + ((b.y - a.y) * (p.index - a.index)) / (b.index - a.index);
+      return Math.abs(p.y - expected) > 0.17 * tall;
+    };
+    for (const [k, run] of runs.entries()) {
+      if (jumps(run, k)) continue;
+      const mean = run.reduce((s, p) => s + p.value, 0) / run.length;
+      if (chain.length < 4 || mean >= (run.length > 1 ? 0.35 : 0.5)) for (const p of run) result[p.index] = p;
+    }
+    return result;
+  }
+
+  // camera: width, height, frame() → następna klatka jasności, exposures i expose(v) opcjonalnie.
+  async function measure(camera, n, send, progress = () => {}, clock = { now: () => performance.now(), wait }) {
+    const { width, height } = camera;
+    const groups = Math.ceil(n / GROUP);
+    const size = (g) => Math.min(GROUP, n - g * GROUP);
+    const show = (on, first, count) => send(-1, on, first, count);
+    const grab = async (count = 1) => {
+      const sum = new Float32Array(width * height);
+      for (let k = 0; k < count; k++) {
+        const f = await camera.frame();
+        for (let i = 0; i < sum.length; i++) sum[i] += f[i];
+      }
+      return count > 1 ? sum.map((v) => v / count) : sum;
+    };
+    let settle = 700;
+    const after = async (on, first, count, frames = 1) => {
+      await show(on, first, count);
+      await clock.wait(settle);
+      return grab(frames);
+    };
+    // Miejsca, które zmieniają się przy zgaszonej taśmie: ekran, telewizor, migające lampki.
+    let noise = new Float32Array(width * height);
+    const mark = (a, b) => {
+      for (let i = 0; i < a.length; i++) {
+        if (Math.abs(a[i] - b[i]) <= 25 || noise[i] === 254) continue;
+        const x = i % width, y = Math.floor(i / width);
+        for (let v = Math.max(0, y - 5); v <= Math.min(height - 1, y + 5); v++)
+          for (let u = Math.max(0, x - 5); u <= Math.min(width - 1, x + 5); u++)
+            noise[v * width + u] = Math.max(noise[v * width + u], 100);
+        noise[i] = 254;
+      }
+    };
+    async function disturbances() {
+      noise = new Float32Array(width * height);
+      await show(0, 0, 1);
+      await clock.wait(settle + 300);
+      const first = await grab();
+      for (let k = 0; k < 20; k++) {
+        await clock.wait(70);
+        mark(first, await grab());
+      }
+    }
+
+    // Wybierz najlepiej widoczną z kilku grup rozłożonych na taśmie.
+    progress("Kalibracja: szukam diod w obrazie");
+    // Automatyka kamery rozjaśnia ciemny obraz. Bez tej przerwy choinka wygląda jak zakłócenie.
+    if (camera.exposures?.length) await camera.expose(camera.exposures[1] ?? camera.exposures[0]);
+    await show(0, 0, 1);
+    await clock.wait(camera.exposures?.length ? 1000 : 3000);
+    await disturbances();
+    let off = await after(0, 0, 1, 2);
+    const probes = [];
+    for (let k = 0; k < Math.min(groups, 12); k++) {
+      const g = Math.floor(((k + 0.5) * groups) / Math.min(groups, 12));
+      const spot = spots(await after(1, g * GROUP, size(g)), off, noise, width, height, 1)[0];
+      if (spot?.peak >= 10) probes.push({ g, ...spot });
+    }
+    // Dioda musi zgasnąć i zapalić się w tym samym miejscu na polecenie.
+    let probe = null;
+    for (const p of probes.sort((a, b) => b.peak - a.peak)) {
+      let same = true;
+      for (let k = 0; same && k < 2; k++) {
+        const dark = await after(0, 0, 1);
+        const spot = spots(await after(1, p.g * GROUP, size(p.g)), dark, noise, width, height, 1)[0];
+        same = spot && spot.peak > p.peak / 2 && Math.hypot(spot.x - p.x, spot.y - p.y) < width / 40;
+      }
+      if (same) {
+        probe = p;
+        break;
+      }
+    }
+    if (!probe)
+      throw new Error("Kamera nie widzi diod. Sprawdź kadr, zasilanie taśmy i zgaś światło.");
+    const first = probe.g * GROUP, count = size(probe.g);
+
+    // Wybierz najdłuższą ekspozycję, przy której dioda jest jeszcze małym punktem.
+    const exposure = [];
+    if (camera.exposures?.length) {
+      progress("Kalibracja: ekspozycja");
+      let best = null;
+      for (const value of camera.exposures) {
+        await camera.expose(value);
+        off = await after(0, 0, 1);
+        const on = await after(1, first, count);
+        const top = spots(on, off, noise, width, height, 1)[0];
+        if (!top) continue;
+        let glare = 0, light = 0;
+        for (let i = 0; i < on.length; i++) {
+          if (noise[i] <= 25 && on[i] - off[i] > 100 && on[i] > 245) glare++;
+          light += off[i];
+        }
+        const spread = glare / count / (width / 1280) ** 2;
+        const rating = Math.min(top.peak, 90) - Math.max(0, spread - 12) * 2 - (light / off.length) * 0.4;
+        exposure.push([value, top.peak, spread, light / off.length, rating]);
+        // Przy podobnej ocenie wygrywa dłuższa ekspozycja, bo pokazuje też słabsze diody.
+        if (!best || rating > best.rating + 5) best = { value, rating };
+      }
+      if (best) await camera.expose(best.value);
+      off = await after(0, 0, 1);
+    }
+
+    progress("Kalibracja: opóźnienie obrazu");
+    const on = await after(1, first, count);
+    const lit = [];
+    for (let i = 0; i < on.length; i++) if (noise[i] <= 25 && on[i] - off[i] > 30) lit.push(i);
+    const level = (f) => lit.reduce((s, i) => s + f[i], 0) / lit.length;
+    const high = level(on), low = level(off);
+    let delay = 0;
+    if (lit.length)
+      for (let k = 0; k < 8; k++) {
+        const target = k % 2;
+        await show(target, first, count);
+        const sent = clock.now();
+        for (;;) {
+          const f = await grab();
+          const part = (level(f) - low) / (high - low);
+          if ((target ? part > 0.8 : part < 0.2) || clock.now() - sent > 1000) break;
+        }
+        delay = Math.max(delay, clock.now() - sent);
+      }
+    settle = lit.length ? Math.min(700, delay + 50) : 400;
+
+    await disturbances();
+    off = await after(0, 0, 1, 2);
+
+    const candidates = Array.from({ length: n }, () => []);
+    const started = clock.now();
+    let seen = 0;
+    for (let g = 0; g < groups; g++) {
+      const part = (clock.now() - started) / 1000;
+      progress(`Mapowanie ${Math.round((100 * g) / groups)}% · znaleziono ${seen}` +
+        (g > 2 ? ` · zostało około ${Math.ceil((part / g) * (groups - g))} s` : ""));
+      await show(0, 0, 1);
+      await clock.wait(settle + 100);
+      const dark = await grab(2);
+      mark(off, dark);
+      off = dark;
+      const all = await after(1, g * GROUP, size(g));
+      if (!spots(all, off, noise, width, height, 1).length) continue;
+      for (let i = g * GROUP; i < g * GROUP + size(g); i++) {
+        candidates[i] = spots(await after(1, i, 1), off, noise, width, height);
+        if (candidates[i].length) seen++;
+      }
+    }
+    progress("Sprawdzam ciągłość taśmy");
+    globalThis.TreeScan.report = { settle, exposure, disturbed: noise.filter((v) => v > 25).length / noise.length, seconds: (clock.now() - started) / 1000, candidates };
+    return trace(candidates).map((p) => p && [p.x / width, p.y / height]);
+  }
+
+  // Kamera przeglądarki.
+  function browserCamera(video) {
+    if (!video.videoWidth || video.readyState < 2) throw new Error("Kamera nie dostarcza obrazu.");
+    const scale = Math.min(1, MAX_SIDE / Math.max(video.videoWidth, video.videoHeight));
+    const canvas = document.createElement("canvas");
+    const width = (canvas.width = Math.round(video.videoWidth * scale));
+    const height = (canvas.height = Math.round(video.videoHeight * scale));
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    const next = () => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Kamera przestała dostarczać obraz.")), 3000);
+      const done = () => { clearTimeout(timer); resolve(); };
+      if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(done);
+      else setTimeout(done, 50);
+    });
+    const camera = {
+      width, height,
+      async frame() {
+        await next();
+        context.drawImage(video, 0, 0, width, height);
+        const { data } = context.getImageData(0, 0, width, height);
+        const out = new Uint8Array(width * height);
+        for (let i = 0, p = 0; i < out.length; i++, p += 4)
+          out[i] = (54 * data[p] + 183 * data[p + 1] + 19 * data[p + 2]) >> 8;
+        return out;
+      },
+      async release() {},
+    };
+    const track = video.srcObject?.getVideoTracks()[0];
+    const can = track?.getCapabilities?.() ?? {};
+    if (can.exposureTime && can.exposureMode?.includes("manual")) {
+      const { min, max } = can.exposureTime;
+      const top = Math.min(max, 660); // jednostka to 0,1 ms; dłużej niż dwie klatki nie ma sensu
+      camera.exposures = [0, 1, 2, 3, 4, 5].map((k) => Math.max(min, top / 2 ** k));
+      camera.expose = (v) => track.applyConstraints({ advanced: [{ exposureMode: "manual", exposureTime: v }] });
+      camera.release = () => track.applyConstraints({ advanced: [{ exposureMode: "continuous" }] }).catch(() => {});
+    }
+    return camera;
+  }
+
+  async function scan(video, n, send, progress) {
+    const camera = browserCamera(video);
+    try {
+      return await measure(camera, n, send, progress);
+    } finally {
+      await camera.release();
+    }
+  }
+
+  globalThis.TreeScan = { scan, measure, spots, trace };
+})();
+
+</script>
+  <script>
+// Certyfikat panelu powstaje w przeglądarce, osobno dla każdej płytki.
+// Samopodpisany X.509 v3, ECDSA P-256 i SHA-256. Klucz trafia tylko do XIAO.
+(function () {
+  "use strict";
+  const bytes = (...parts) => parts.flatMap((p) => Array.from(p));
+  function der(tag, ...parts) {
+    const body = bytes(...parts);
+    const size = body.length;
+    const length = size < 128 ? [size] : size < 256 ? [0x81, size] : [0x82, size >> 8, size & 255];
+    return [tag, ...length, ...body];
+  }
+  const text = (s) => new TextEncoder().encode(s);
+  const sequence = (...p) => der(0x30, ...p);
+  const oid = (...p) => der(0x06, p);
+  function integer(value) {
+    let v = Array.from(value);
+    while (v.length > 1 && v[0] === 0 && v[1] < 128) v.shift();
+    if (v[0] > 127) v = [0, ...v];
+    return der(0x02, v);
+  }
+  // Od 2050 roku X.509 wymaga dłuższego zapisu daty.
+  function time(date) {
+    const s = date.toISOString().replace(/[-:T]/g, "").slice(0, 14) + "Z";
+    return date.getUTCFullYear() < 2050 ? der(0x17, text(s.slice(2))) : der(0x18, text(s));
+  }
+  function pem(name, data) {
+    const base = btoa(String.fromCharCode(...data)).match(/.{1,64}/g).join("\n");
+    return `-----BEGIN ${name}-----\n${base}\n-----END ${name}-----\n`;
+  }
+  async function create(host, years = 10) {
+    const algorithm = { name: "ECDSA", namedCurve: "P-256" };
+    const pair = await crypto.subtle.generateKey(algorithm, true, ["sign", "verify"]);
+    const spki = new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey));
+    const pkcs8 = new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
+    const signature = sequence(oid(0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02));
+    const name = sequence(der(0x31, sequence(oid(0x55, 0x04, 0x03), der(0x0c, text(host)))));
+    const start = new Date(Date.now() - 86400000);
+    const end = new Date(start);
+    end.setUTCFullYear(end.getUTCFullYear() + years);
+    const serial = crypto.getRandomValues(new Uint8Array(16));
+    serial[0] = (serial[0] & 0x7f) | 0x40;
+    const san = sequence(oid(0x55, 0x1d, 0x11), der(0x04, sequence(der(0x82, text(host)))));
+    const body = sequence(
+      der(0xa0, integer([2])), integer(serial), signature, name,
+      sequence(time(start), time(end)), name, spki, der(0xa3, sequence(san)),
+    );
+    const raw = new Uint8Array(
+      await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, pair.privateKey, Uint8Array.from(body)),
+    );
+    const sign = sequence(integer(raw.slice(0, 32)), integer(raw.slice(32)));
+    return {
+      cert: pem("CERTIFICATE", sequence(body, signature, der(0x03, [0], sign))),
+      key: pem("PRIVATE KEY", pkcs8),
+    };
+  }
+  globalThis.PanelCert = { create };
+})();
+
+</script>
+  <script>
+// Rzut od przodu. Pomijamy trzy krawędzie wychodzące z ukrytego wierzchołka.
+function cubeEdges(yaw, pitch) {
+  const sy = Math.sin(yaw),
+    cy = Math.cos(yaw),
+    sx = Math.sin(pitch),
+    cx = Math.cos(pitch);
+  const pts = Array.from({ length: 8 }, (_, i) => {
+    const u = i & 1 ? 0.205 : -0.205,
+      v = i & 2 ? 0.205 : -0.205,
+      w = i & 4 ? 0.205 : -0.205;
+    return [cy * u + sy * (sx * v + cx * w), cx * v - sx * w];
+  });
+  const edges = [];
+  for (let i = 0; i < 8; i++)
+    for (const bit of [1, 2, 4]) {
+      const j = i | bit;
+      if (i === j || i === 1 || j === 1) continue;
+      const [x, y] = pts[i],
+        dx = pts[j][0] - x,
+        dy = pts[j][1] - y;
+      edges.push({
+        x,
+        y,
+        dx,
+        dy,
+        inv: 1 / (dx * dx + dy * dy),
+        inner: i === 6 || j === 6,
+      });
+    }
+  return edges;
+}
+function motionFrame(id, t) {
+  const a = (t * Math.PI) / 4,
+    sy = Math.sin(a),
+    cy = Math.cos(a);
+  const m = { id, sy, cy, x: 0, y: 0.585 };
+  if (id === 13) {
+    m.x = 0.096 * sy;
+    m.y += 0.083 * Math.sin(2 * a);
+    m.radius = 0.258 + 0.026 * cy;
+  } else if (id === 14) m.edges = cubeEdges(0.59 + 0.24 * sy, 0.44 + 0.17 * cy);
+  else if (id === 15) {
+    m.y += 0.048 * cy;
+    m.tilt = 0.79 + 0.13 * Math.sin(2 * a);
+    m.sy = Math.sin(0.48 * sy);
+    m.cy = Math.cos(0.48 * sy);
+  }
+  return m;
+}
+function contour(m, x, y) {
+  x -= m.x;
+  y -= m.y;
+  let d,
+    width = 0.055,
+    inner = false;
+  if (m.id === 13) d = Math.abs(Math.hypot(x, y) - m.radius);
+  else if (m.id === 14) {
+    let best = 1;
+    for (const e of m.edges) {
+      const u = x - e.x,
+        v = y - e.y;
+      const f = Math.min(1, Math.max(0, (u * e.dx + v * e.dy) * e.inv));
+      const d2 = (u - f * e.dx) ** 2 + (v - f * e.dy) ** 2;
+      if (d2 < best) {
+        best = d2;
+        inner = e.inner;
+      }
+    }
+    d = Math.sqrt(best);
+    width = 0.043;
+  } else {
+    const r = Math.hypot(m.cy * x + m.sy * y, (m.cy * y - m.sy * x) / m.tilt);
+    inner = r < 0.255;
+    d = Math.abs(r - (inner ? 0.164 : 0.346));
+    width = 0.05;
+  }
+  let k = Math.min(1, Math.max(0, (width - d) / (width * 0.72)));
+  k = k * k * (3 - 2 * k);
+  if (m.id === 13) {
+    const g = Math.max(0, (x * m.sy - y * m.cy) / m.radius);
+    return [k, k * (0.36 + 0.57 * g), k * (0.025 + 0.51 * g)];
+  }
+  if (m.id === 14)
+    return inner ? [0.06 * k, 0.35 * k, 0.92 * k] : [0.38 * k, k, 0.92 * k];
+  return inner ? [0.46 * k, 0.16 * k, k] : [k, 0.22 * k, 0.61 * k];
+}
+function drawGuide(ctx, m, project) {
+  ctx.save();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = ["#ffb34e", "#58ecf8", "#f185ff"][m.id - 13];
+  ctx.globalAlpha = 0.48;
+  const point = (x, y) => project(x + m.x, y + m.y - 0.5, 0);
+  ctx.beginPath();
+  if (m.id === 14) {
+    for (const e of m.edges) {
+      const a = point(e.x, e.y),
+        b = point(e.x + e.dx, e.y + e.dy);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+    }
+  } else
+    for (const r of m.id === 13 ? [m.radius] : [0.164, 0.346]) {
+      for (let i = 0; i <= 96; i++) {
+        const t = (i * Math.PI) / 48,
+          x = r * Math.cos(t),
+          y = r * Math.sin(t) * (m.tilt ?? 1);
+        const p = point(m.cy * x - m.sy * y, m.sy * x + m.cy * y);
+        if (!i) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+    }
+  ctx.stroke();
+  ctx.restore();
+}
+globalThis.TreeObjects = { motionFrame, contour };
+
+</script>
+  <script>
+"use strict";
+// Plik generuje tools/motifs.py.
+globalThis.motifMaps = [
+  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUA8bdxYpWxEfGgUJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHAUJXBEfdxYpTw8bAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAuSM//zFY/zFY/zFY/zFYjBowCgIDAAAAAAAAAAAAAAAAAAAAAAAADAIEkRsy/zFY/zFY/zFY/zFYtSI+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAexcq/zFY/zFY/zFY/zFY/zFY/zFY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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAxQRCjszCjszCjszBykkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQDIbegKunLKunLKunLFHFjAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFnprKunLKunLKunLKunLBSAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACjcwKejKKunLKunLKunLIbegAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAxMQJtO3KunLKunLKunLKunLEmZZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH6yVKunLKunLKunLKunLKejKAxQSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEmhbKunLKunLKunLKunLKunLH6yVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOCgHMSMGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApXUWonMVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFxAD+7Ih+7IhEg0CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgFsR/7Ui/7UifFgQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAMA6KQe/7Ui/7Ui6KQeBAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAW0EM/7Ui/7Ui/7Ui/7UiVj0LAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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KunLKunLKunLKunLKunLKunLKunLKunLKefJCTIsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgwLJc60KunLKunLKunLKunLKunLKunLKunLKunLKunLKunLJc60AgwLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHJ2JKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLHJ2JAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEFtQKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLEFpOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABR0ZJdC1KunLKunLKunLKunLKunLKunLKunLKunLJMyyBBkWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABR0ZJdC1KunLKunLKunLKunLKunLKunLKunLKunLKunLKunLJMyyBBkWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABR0ZJdC1KunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLJMyyBBkWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABR0ZJdC1KunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLJMyyBBkWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABR0ZJdC1KunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLJMyyBBkWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABR0ZJdC1KunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunLKunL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KunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFY/zFY/zFY/zFYwCRC/7Ui/7Ui/7Ui/7UiwIgZKunLKunLKunLKunLH6+Z/zFYH66Y/zFY/zFY/zFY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",
+].map((s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
+
+</script>
+    <script>
+const effectNames = [
+  "Fala",
+  "Tęcza",
+  "Śnieg",
+  "Napis",
+  "Stały",
+  "Pierścienie",
+  "Spirala",
+  "Radar",
+  "Echo",
+  "Kurtyna",
+  "Pokaz 3D",
+  "Skos",
+  "Głębia",
+  "Kula",
+  "Sześcian",
+  "Torus",
+  "Bryły 3D",
+  "Serce",
+  "Błyskawica",
+  "Nuta",
+  "Gwiazda",
+  "Choinka",
+  "Śnieżynka",
+  "Ogień",
+  "Wiatrak",
+  "Kometa",
+  "Promienie",
+  "Pasy",
+  "Łuk tęczy",
+  "Kręgi",
+  "Fale",
+  "Deszcz",
+  "Galeria",
+];
+const effectNotes = [
+  "Złote i turkusowe pierścienie wędrują od podstawy do czubka.",
+  "Dwie kolorowe wstęgi obracają się wokół pnia.",
+  "Zielony promień z poświatą obiega pionową oś choinki.",
+  "Fale światła rozchodzą się ze środka choinki we wszystkich kierunkach.",
+  "Jasna pionowa linia przesuwa granicę czerwieni i błękitu.",
+  "",
+  "Ukośne pasy zmieniają kierunek wokół pnia.",
+  "Błękitna fala biegnie od tyłu choinki w stronę widza.",
+  "Po obwodzie kuli przesuwa się złoty refleks.",
+  "Sześcian obraca się. Błękitne linie pokazują bliższe krawędzie.",
+  "Torus kołysze się. Dwa kolory rozdzielają jego kontury.",
+  "",
+  "Czerwone serce bije: dwa uderzenia i przerwa. Działa bez komputera.",
+  "Turkusowa błyskawica błyska dwa razy i przygasa. Działa bez komputera.",
+  "Niebieska nuta pulsuje i kołysze się. Działa bez komputera.",
+  "Złota gwiazda kołysze się i migocze. Działa bez komputera.",
+  "Zielona choinka ze złotą gwiazdą pulsuje. Działa bez komputera.",
+  "Błękitna śnieżynka obraca się. Działa bez komputera.",
+  "Płomień migocze: żółty na dole, czerwony na czubku. Działa bez komputera.",
+  "Kolorowy wiatrak obraca się. Działa bez komputera.",
+  "Kometa krąży wokół środka. Działa bez komputera.",
+  "Kolorowe promienie obracają się. Działa bez komputera.",
+  "Szerokie pasy obracają się przez całą choinkę. Działa bez komputera.",
+  "Łuki tęczy pulsują. Działa bez komputera.",
+  "Kręgi rosną od środka. Działa bez komputera.",
+  "Kolorowe fale płyną w bok. Działa bez komputera.",
+  "Kolorowe krople spadają. Działa bez komputera.",
+];
+function currentEffect(id, t) {
+  if (id === 16) return 13 + (Math.floor(t / 8) % 3);
+  if (id === 32) return 17 + (Math.floor(t / 10) % 15);
+  if (id !== 10) return id;
+  const k = Math.floor(t / 12) % 10;
+  return 5 + k + (k >= 5 ? 1 : 0);
+}
+function band(phase, width) {
+  const d = Math.abs(phase - Math.floor(phase + 0.5));
+  const u = Math.max(0, 1 - d / width);
+  return u * u * (3 - 2 * u);
+}
+// Ta sama geometria, faza i proporcje kolorów co w main/spatial.h.
+function spatial(id, x, y, z, t, frame) {
+  const u = x - 0.5,
+    v = z - 0.5;
+  const active = currentEffect(id, t);
+  if (active >= 17) return motif(active, x, y, t);
+  let a, b, phase;
+  switch (active) {
+    case 5:
+      a = band(2 * y + 0.5 * t, 0.23);
+      b = band(2 * y + 0.5 * t + 0.5, 0.18);
+      return [0.02 + a, 0.03 + 0.46 * a + 0.84 * b, 0.09 + b];
+    case 6:
+      phase = Math.atan2(u, v) / (2 * Math.PI) + 1.65 * y - 0.25 * t;
+      a = band(phase, 0.22);
+      b = band(phase + 0.5, 0.22);
+      return [0.06 + a, 0.01 + 0.84 * b, 0.12 + 0.43 * a + b];
+    case 7:
+      phase = Math.atan2(u, v) / (2 * Math.PI) - t / 3;
+      a = band(phase, 0.072);
+      b = band(phase + 0.105, 0.18);
+      return [
+        0.68 * a,
+        0.04 + 0.94 * a + 0.48 * b,
+        0.025 + 0.43 * a + 0.14 * b,
+      ];
+    case 8:
+      phase = 2.4 * Math.hypot(u, y - 0.56, v) - 0.5 * t;
+      a = band(phase, 0.23);
+      b = band(phase + 0.23, 0.27);
+      return [
+        0.045 + 0.68 * a + 0.45 * b,
+        0.015 + 0.82 * a,
+        0.13 + a + 0.78 * b,
+      ];
+    case 9: {
+      const d = x - (0.5 + 0.53 * Math.sin((Math.PI / 2) * t));
+      a = Math.max(0, 1 - Math.abs(d) * 7);
+      b = Math.min(1, Math.max(0, 0.5 + 6 * d));
+      return [
+        a + 0.55 * (1 - b),
+        0.055 + 0.92 * a,
+        0.025 + 0.78 * b + 0.38 * a,
+      ];
+    }
+    case 11: {
+      const m = frame ?? TreeObjects.motionFrame(11, t);
+      phase = 1.55 * (u * m.cy + v * m.sy) + 1.25 * y - 0.5 * t;
+      a = band(phase, 0.23);
+      b = band(phase + 0.5, 0.19);
+      return [0.06 + a + 0.27 * b, 0.025 + 0.68 * a, 0.09 + b];
+    }
+    case 12:
+      a = band(z - 0.25 * t, 0.16);
+      b = band(z - 0.25 * t + 0.22, 0.24);
+      return [0.015 + 0.8 * a, 0.04 + a + 0.28 * b, 0.12 + 0.85 * a + 0.93 * b];
+    case 13:
+    case 14:
+    case 15: {
+      const m = frame ?? TreeObjects.motionFrame(currentEffect(id, t), t);
+      return TreeObjects.contour(m, u, y);
+    }
+    default:
+      phase = Math.floor(x * 9) * 0.38197 + Math.floor(z * 9) * 0.61803;
+      a = band(y + phase - 0.45 * t, 0.105);
+      return [0.013 + a, 0.022 + a, 0.1 + 0.9 * a];
+  }
+}
+// Odpowiednik motif() z main/spatial.h.
+const motifInk = [
+  [1, 0.192, 0.345],
+  [1, 0.71, 0.133],
+  [0.165, 0.914, 0.796],
+  [0.4, 0.678, 1],
+  [0.918, 0.404, 1],
+];
+// Kołysanie, jego tempo, obrót, rozmiar, pion.
+const motifMoves = [
+  [0, 0, 0, 1.22, 1],
+  [0.22, 1.6, 0, 1.45, 2],
+  [0.25, 1.6, 0, 1.2, 4],
+  [0.2, 1.6, 0, 1.25, 14],
+  [0, 0, 0, 0.9, 14],
+  [0, 0, 0.48, 1.1, 2],
+  [0.12, 5, 0, 1.2, 4],
+  [0, 0, -1, 1.45, 0],
+  [0, 0, 2, 1.5, 0],
+  [0, 0, 0.52, 1.45, 0],
+  [0, 0, 0.8, 1.45, 0],
+  [0, 0, 0, 1.2, 6],
+  [0, 0, 0, 1.3, 0],
+  [0, 0, 0, 1.2, 0],
+  [0, 0, 0, 1.2, 0],
+];
+// Dwa uderzenia i przerwa, jak w sercu. Wynik 0..1.
+function heartbeat(t) {
+  const p = t % 1.4;
+  let k = 0;
+  for (let i = 0; i < 2; i++) {
+    const d = p - 0.1 - 0.34 * i,
+      u = d < 0 ? 1 + d / 0.1 : 1 - d / (i ? 0.55 : 0.3);
+    k = Math.max(k, u * (i ? 0.8 : 1));
+  }
+  return k * k * (3 - 2 * k);
+}
+// Jasność całej klatki 0..1. Płytka stosuje ją w limicie mocy.
+function pulse(id, t) {
+  switch (currentEffect(id, t)) {
+    case 17:
+      return 0.34 + 0.66 * heartbeat(t);
+    case 18: {
+      const p = t % 1.9,
+        k = p >= 0.24 ? 1 - (p - 0.24) / 0.8 : 1 - p / 0.16;
+      return 0.25 + 0.75 * Math.max(0, k);
+    }
+    case 20:
+      return 0.7 + 0.3 * Math.sin(3 * t);
+    case 23:
+      return 0.75 + 0.25 * Math.sin(9 * t) * Math.sin(5.3 * t);
+    default:
+      return 1;
+  }
+}
+function motif(id, x, y, t) {
+  const [swing, rate, spin, zoom, drop] = motifMoves[id - 17];
+  const angle = swing * Math.sin(rate * t) + spin * t;
+  const heart = id === 17,
+    beat = heart ? 0.92 + 0.12 * heartbeat(t) : 0.97 + 0.11 * Math.sin(4 * t),
+    sy = Math.sin(angle),
+    cy = Math.cos(angle);
+  const px = (127 * x - 64) / zoom / beat,
+    py = ((127 * y - 64 - drop) / zoom - 4) / beat;
+  let c = [0, 0, 0];
+  const over = (color, d) => {
+    const k = Math.min(1, Math.max(0, (d + 1.5) / 3));
+    c = c.map((v, i) => v + (color[i] - v) * k);
+  };
+  if (id === 29) {
+    const r = Math.hypot(px, py);
+    for (let i = 0; i < 3; i++)
+      over(motifInk[2 + i], 4.5 - Math.abs(r - 4 - ((19 * i + 18 * t) % 57)));
+    return c;
+  }
+  if (id === 30) {
+    for (let i = -3; i <= 3; i++)
+      over(
+        motifInk[(i + 4) % 5],
+        6.5 - Math.abs(py - 25 * i - 15 * Math.sin(0.065 * px + 3 * t + i)),
+      );
+    return c;
+  }
+  if (id === 31) {
+    for (let i = 0; i < 7; i++) {
+      const top = ((65 * t + 53 * i) % 176) - 88,
+        dy = Math.max(top - py, py - top - 28, 0);
+      over(motifInk[(2 + i) % 5], 6.5 - Math.hypot(px - 17 * i + 51, dy));
+    }
+    return c;
+  }
+  const u = (cy * px + sy * py) / 4 + 15.5,
+    v = (cy * py - sy * px) / 4 + 15.5;
+  if (!(u >= 0 && v >= 0 && u < 31 && v < 31)) return c;
+  const i = Math.floor(u),
+    j = Math.floor(v),
+    fx = u - i,
+    fy = v - j,
+    p = motifMaps[id - 17],
+    o = 96 * j + 3 * i;
+  const q = c.map(
+    (_, k) =>
+      ((p[o + k] * (1 - fx) + p[o + k + 3] * fx) * (1 - fy) +
+        (p[o + k + 96] * (1 - fx) + p[o + k + 99] * fx) * fy) /
+      255,
+  );
+  // Złoto z galerii: śnieżynka jest błękitna, ogień żółty na dole i czerwony na czubku.
+  if (id === 22) return [0.6 * q[2], q[1], q[0]];
+  if (id === 23) {
+    const k = Math.max(q[0], q[1]),
+      heat = 0.45 + 0.013 * (py + 9 * Math.sin(7 * t + 0.08 * px)) + 0.2 * q[2];
+    return [k, k * Math.min(0.85, Math.max(0.08, heat)), 0];
+  }
+  return q;
+}
+globalThis.TreeEffects = { effectNames, spatial, currentEffect, pulse };
+
+</script>
+  <script>
+"use strict";
+const $ = (id) => document.getElementById(id),
+  msg = (s) => ($("msg").textContent = s);
+const hex = (bytes) =>
+  Array.from(bytes, (v) => v.toString(16).padStart(2, "0")).join("");
+const enc = new TextEncoder(),
+  video = $("video"),
+  canvas = $("tree"),
+  ctx = canvas.getContext("2d");
+let views = [null, null, null, null],
+  n = +$("num").value,
+  points,
+  effect = 0,
+  angle = 0,
+  chars,
+  grid,
+  offsets = [],
+  cells,
+  started = 0,
+  busy = false;
+let port, writer, pending, moviePlayer;
+const lan =
+  location.protocol === "https:" &&
+  document.documentElement.hasAttribute("data-xiao");
+async function post(path, body) {
+  const r = await fetch(path, {
+    method: "POST",
+    headers: { "X-Choinka": "1" },
+    body,
+    signal: AbortSignal.timeout(path === "/ota" ? 300000 : 15000),
+  });
+  if (!r.ok) throw Error("XIAO odrzuciło dane (" + r.status + ").");
+  return r.text();
+}
+let stepMs = 180,
+  layoutOptions = [],
+  frontAspect = 1,
+  exact = null,
+  gain = null,
+  // Długość całej taśmy. Mapa może obejmować tylko jej część, a prąd pobierają wszystkie diody.
+  strip = n,
+  stripTyped = false;
+function setSpeed() {
+  const next = 10 * (51 - +$("rate").value);
+  const now = performance.now();
+  if (effect === 3) started = now - ((now - started) * next) / stepMs;
+  stepMs = next;
+  $("rateLabel").textContent =
+    (1000 / stepMs).toFixed(1).replace(".", ",") + " kol./s";
+}
+$("rate").oninput = () => {
+  $("autoRate").checked = false;
+  setSpeed();
+};
+function automaticRate() {
+  if (!$("autoRate").checked) return;
+  // Zbliżony czas przejścia jednej litery niezależnie od szerokości.
+  const stride = +$("letterWidth").value + +$("gap").value;
+  $("rate").value = 51 - Math.max(9, Math.min(22, Math.round(108 / stride)));
+  setSpeed();
+}
+$("autoRate").onchange = automaticRate;
+$("autoWidth").onchange = applyLayout;
+function ack(line) {
+  if (line.startsWith("@INFO ")) {
+    const [, configured, wifi, clock, mqtt, count] = line
+      .split(" ")
+      .map(Number);
+    const fields = line.split(" ");
+    // Po pierwszym Auto płytka zna długość całej taśmy. Wcześniej tylko długość zapisanej mapy.
+    const known = +fields[13] || count;
+    if (!stripTyped) strip = known;
+    if (known >= 1 && known <= 720 && known !== n && !$("num").dataset.known && !views.some(Boolean)) {
+      n = known;
+      $("num").value = n;
+      rebuild();
+    }
+    $("num").dataset.known = "1";
+    if (fields.length >= 12) {
+      const idle = +fields[7];
+      $("frontOnly").checked = fields[12] === "1";
+      $("idle").value = idle === 65535 ? "" : idle;
+      $("powerInfo").textContent =
+        idle === 65535
+          ? "Auto WS2812B · cel średni 1 A · do " + Math.max(0, 800 - known) + " mA na światło"
+          : idle > 0 && idle < 580
+            ? "Budżet na świecenie " +
+              (580 - idle) +
+              " mA z 1 A. Limit szacunkowy."
+            : "Świecenie zablokowane. Sprawdź pomiar w sekcji 3.";
+    }
+    const status = !configured
+      ? "Brak aktywnej konfiguracji sieci."
+      : !wifi
+        ? "Brak połączenia Wi-Fi."
+        : !clock
+          ? "Wi-Fi działa. Trwa synchronizacja NTP."
+          : !mqtt
+            ? "Czas ustawiony. Brak połączenia MQTT."
+            : "MQTT połączony.";
+    $("report").textContent =
+      status +
+      " Mapa w XIAO: " +
+      count +
+      " LED." +
+      (fields.length >= 12
+        ? " " +
+          fields.slice(9, 12).join(" ") +
+          (+fields[8] ? " · https://" + fields[6] + "/" : "")
+        : "");
+  }
+  if (pending && /^@TREE (OK|ERR)$/.test(line)) {
+    const p = pending;
+    pending = null;
+    line.endsWith("OK")
+      ? p.resolve()
+      : p.reject(
+          Error(
+            p.map
+              ? "XIAO odrzuciło mapę. Sprawdź wersję firmware i wolne miejsce NVS."
+              : "XIAO odrzuciło dane. Sprawdź długości pól.",
+          ),
+        );
+  }
+}
+async function listen(reader) {
+  let buffer = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += new TextDecoder().decode(value);
+      const lines = buffer.split("\n");
+      buffer = lines.pop().slice(-256);
+      lines.forEach((line) => ack(line.trim()));
+    }
+  } catch (e) {
+    msg(e.message);
+  } finally {
+    reader.releaseLock();
+    writer?.releaseLock();
+    writer = null;
+    $("usb").textContent = "Połącz USB";
+    msg("Rozłączono USB.");
+  }
+}
+async function send(cmd) {
+  if (lan) {
+    const text = await post("/cmd", cmd);
+    if (text.startsWith("@INFO ")) ack(text);
+    return;
+  }
+  if (!writer) throw Error("Najpierw połącz XIAO przez USB.");
+  if (pending) throw Error("Trwa poprzednie polecenie.");
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      pending = null;
+      reject(Error("Brak odpowiedzi XIAO. Sprawdź port i firmware."));
+    }, 5000);
+    pending = {
+      map: cmd.startsWith("MAP7 "),
+      resolve: () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      reject: (e) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    };
+    writer.write(enc.encode(cmd + "\n")).catch((e) => {
+      pending?.reject(e);
+      pending = null;
+    });
+  });
+}
+function action(id, fn) {
+  $(id).onclick = async () => {
+    if (busy) return;
+    busy = true;
+    const controls = document.querySelectorAll("button, input, select");
+    controls.forEach((c) => (c.disabled = true));
+    try {
+      if (
+        moviePlayer?.active &&
+        ["upload", "play", "off", "scan", "locate", "net", "status"].includes(
+          id,
+        )
+      )
+        await moviePlayer.stop();
+      await fn();
+    } catch (e) {
+      msg(e.message);
+    } finally {
+      busy = false;
+      controls.forEach((c) => (c.disabled = false));
+    }
+  };
+}
+action("usb", async () => {
+  if (lan) return send("STATUS");
+  if (!navigator.serial) throw Error("Użyj Chrome lub Edge na komputerze.");
+  if (!writer) {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+    writer = port.writable.getWriter();
+    listen(port.readable.getReader());
+    stripTyped = false; // to może być inna płytka
+  }
+  await send("HELLO");
+  $("usb").textContent = "USB ✓";
+  msg("XIAO odpowiada.");
+});
+function rebuild() {
+  // Mapa z dwóch ujęć pod dowolnym kątem ma gotowe położenia. Nowy pomiar ją unieważnia.
+  points = exact
+    ? exact.map((xyz, i) => ({
+        grade: views.filter((v) => v?.[i]).length ? 2 : 1,
+        xyz,
+      }))
+    : model(n, views, +$("turns").value);
+  layoutOptions = layouts(points, views[0], +$("turns").value, frontAspect);
+  applyLayout();
+  updateStats();
+}
+function applyLayout() {
+  const auto = $("autoWidth").checked;
+  const best = pickLayout(layoutOptions, auto ? 0 : +$("letterWidth").value);
+  grid = best.grid;
+  offsets = best.offsets;
+  if (auto) $("letterWidth").value = best.letter;
+  const width = +$("letterWidth").value;
+  automaticRate();
+  $("widthRead").textContent = width + " × 5";
+  cells = new Map(grid.map((i, k) => [i, k]));
+  const missing = grid.filter((i) => i === 65535).length;
+  $("textInfo").textContent =
+    grid.length -
+    missing +
+    "/" +
+    grid.length +
+    " punktów. Okno " +
+    grid.length / 5 +
+    " × 5. " +
+    (width > grid.length / 5 ? "Litera przejdzie fragmentami. " : "") +
+    (missing ? "Zagęść zwoje z przodu. " : "") +
+    (views[0] ? "Ujęcie z przodu." : "Przybliżenie bez skanu z przodu.") +
+    " Alfabet bez polskich znaków.";
+}
+function updateStats() {
+  const c = [0, 0, 0];
+  points.forEach((p) => c[p.grade]++);
+  $("source").textContent =
+    (c[0] === n ? "SYMULACJA" : "POMIAR + UZUPEŁNIENIA") + " / " + n + " LED";
+  $("stats").textContent =
+    "Dwie osie: " + c[2] + "　 Jedna: " + c[1] + "　 Bez pomiaru: " + c[0];
+  $("counts").textContent = views
+    .map(
+      (v, i) =>
+        $("side").options[i].text + " " + (v?.filter(Boolean).length || 0),
+    )
+    .join(" · ");
+  $("idx").max = n;
+}
+$("num").onchange = () => {
+  $("num").dataset.known = "1";
+  const v = +$("num").value;
+  if (
+    !Number.isInteger(v) ||
+    v < 1 ||
+    v > 720 ||
+    v === n ||
+    (views.some(Boolean) &&
+      !confirm("Zmiana liczby diod usunie pomiary. Kontynuować?"))
+  ) {
+    $("num").value = n;
+    return;
+  }
+  n = strip = v;
+  stripTyped = true;
+  frontAspect = 1;
+  views = [null, null, null, null];
+  exact = gain = null;
+  rebuild();
+};
+$("turns").onchange = () => {
+  $("turns").value = Math.min(40, Math.max(1, +$("turns").value || 1));
+  rebuild();
+};
+function bitmap() {
+  chars = letters($("caption").value);
+  if (effect === 3) started = performance.now();
+}
+$("caption").oninput = bitmap;
+$("letterWidth").oninput = () => {
+  $("autoWidth").checked = false;
+  applyLayout();
+  started = performance.now();
+};
+$("gap").oninput = () => {
+  automaticRate();
+  $("gapRead").textContent = $("gap").value;
+  started = performance.now();
+};
+function choose(i) {
+  if (moviePlayer?.active) moviePlayer.stop().catch((e) => msg(e.message));
+  effect = i;
+  started = performance.now();
+  $("motion").hidden = i < 5;
+  $("quality").checked = false;
+  $("legend").hidden = true;
+  if (i >= 5) $("rotate").checked = false;
+  Array.from($("fx").children).forEach((el, k) =>
+    el.classList.toggle("sel", i === k),
+  );
+  $("textInfo").hidden = $("captionOptions").hidden = i !== 3;
+  if (i >= 13 || i === 10) {
+    $("front").click();
+    $("wire").checked = false;
+  }
+  if (i === 3) {
+    $("front").click();
+    $("quality").checked = $("wire").checked = false;
+    $("legend").hidden = true;
+    started = performance.now();
+  }
+}
+effectNames.forEach((name, i) => {
+  const btn = document.createElement("button");
+  btn.textContent = name;
+  btn.onclick = () => choose(i);
+  $("fx").append(btn);
+});
+const play = async () => {
+  await send("LIGHT 1 " + $("level").value + " " + effect);
+  started = performance.now();
+};
+action("upload", async () => {
+  await send(
+    "MAP7 " +
+      hex(points.flatMap((p) => p.xyz.map((u) => Math.round(u * 255)))) +
+      " " +
+      hex([
+        grid.length / 5,
+        (+$("gap").value << 4) | $("ink").selectedIndex,
+        $("smooth").selectedIndex,
+        stepMs / 10,
+        +$("letterWidth").value,
+        ...grid.flatMap((i, k) => packCell(i, offsets[k])),
+        ...chars.flat(),
+      ]),
+  );
+  if (gain) await send("GAIN " + hex(gain));
+  await play();
+  msg("Mapa i napis zapisane. Efekt działa na XIAO.");
+});
+action("play", async () => {
+  await play();
+  msg("Efekt włączony na zapisanej mapie.");
+});
+action("off", async () => {
+  await send("LIGHT 0 " + $("level").value + " " + effect);
+  msg("Taśma wyłączona.");
+});
+action("net", async () => {
+  const value = (id) => $(id).value.trim();
+  const code = (text) => (text ? hex(enc.encode(text)) : "-");
+  const ssid = value("ssid"), wifi = $("wifi").value, panel = $("panelPass").value;
+  const uri = value("broker"), pass = $("pass").value;
+  if (!ssid !== !wifi) throw Error("Podaj nazwę i hasło Wi-Fi.");
+  if (wifi && wifi.length < 8) throw Error("Hasło Wi-Fi ma co najmniej 8 znaków.");
+  if (!ssid && !panel && !uri && !pass) throw Error("Wpisz dane, które chcesz zmienić.");
+  if (panel && lan) throw Error("Hasło panelu zmienisz tylko przez USB.");
+  if (panel && panel.length < 8) throw Error("Hasło panelu ma mieć co najmniej 8 znaków.");
+  if (panel && enc.encode(panel).length > 58) throw Error("Hasło panelu jest za długie.");
+  // Zapisane hasło nie może trafić do innego brokera.
+  if (uri && value("mqttUser") && !pass) throw Error("Podaj ponownie hasło MQTT dla tego brokera.");
+  if (uri && !/^mqtts?:\/\/[^\s/]+$/.test(uri))
+    throw Error("Adres brokera ma postać mqtt://192.168.1.10:1883 lub mqtts://nazwa:8883.");
+  const ca = $("brokerCa").files[0] ? (await $("brokerCa").files[0].text()).trim() + "\n" : "";
+  if (uri.startsWith("mqtts://") && !ca.includes("BEGIN CERTIFICATE"))
+    throw Error("Połączenie mqtts:// wymaga pliku certyfikatu CA brokera.");
+  const id = value("deviceId");
+  if (id && !/^[a-z0-9_]{1,32}$/.test(id))
+    throw Error("Identyfikator może zawierać małe litery, cyfry i znak _.");
+  // Nowy broker dostaje hasło w tym samym poleceniu, dlatego nie pomiesza się ze starym.
+  if (uri) await send("MQTT " + [uri, value("mqttUser"), id, ca, pass].map(code).join(" "));
+  if (ssid || (pass && !uri)) await send("NET " + [ssid, wifi, uri ? "" : pass].map(code).join(" "));
+  if (panel) {
+    msg("Tworzę certyfikat panelu.");
+    const { cert, key } = await PanelCert.create("choinka.local");
+    const auth = "Basic " + btoa(String.fromCharCode(...enc.encode("choinka:" + panel)));
+    await send("PANEL " + [auth, cert, key].map(code).join(" "));
+  }
+  for (const field of ["wifi", "pass", "panelPass"]) $(field).value = "";
+  await send("RESTART");
+  msg("Zapisane. XIAO uruchamia się ponownie. Po około 20 s kliknij „Sprawdź połączenie”, aby poznać adres panelu.");
+});
+async function openCamera() {
+  if (video.srcObject) return;
+  if (!navigator.mediaDevices)
+    throw Error("Przeglądarka blokuje kamerę. Otwórz panel przez https:// albo z pliku na komputerze.");
+  video.srcObject = await navigator.mediaDevices.getUserMedia({
+    video: {
+      width: { ideal: 1280 },
+      height: { ideal: 720 },
+      facingMode: "environment",
+    },
+    audio: false,
+  });
+  video.style.display = "block";
+  await video.play();
+  $("camera").textContent = "Wyłącz kamerę";
+}
+action("camera", async () => {
+  if (!video.srcObject) return openCamera();
+  video.srcObject.getTracks().forEach((t) => t.stop());
+  video.srcObject = null;
+  video.style.display = "none";
+  $("camera").textContent = "Włącz kamerę";
+});
+const side = () => $("side").selectedIndex;
+action("scan", async () => {
+  if (!lan && !writer) throw Error("Najpierw połącz XIAO przez USB.");
+  if (!video.srcObject) {
+    await openCamera();
+    throw Error("Ustaw całą choinkę w kadrze i kliknij Mapuj jeszcze raz.");
+  }
+  const lock = await navigator.wakeLock?.request("screen").catch(() => null);
+  try {
+    const v = await TreeScan.scan(
+      video,
+      n,
+      (bit, on, first, size) =>
+        send("SCAN " + [n, bit, on, first, size].join(" ")),
+      msg,
+    );
+    const total = v.filter(Boolean).length;
+    if (total < Math.max(2, n * 0.05))
+      throw Error("Za mało diod: " + total + ". Zgaś światło, sprawdź kadr i powtórz.");
+    if (side() === 0) frontAspect = video.videoWidth / video.videoHeight;
+    views[side()] = v;
+    exact = gain = null;
+    const name = $("side").options[side()].text;
+    rebuild();
+    const next = views.findIndex((view) => !view);
+    if (next > 0) $("side").selectedIndex = next;
+    msg(
+      name + ": znaleziono " + total + " z " + n + " diod. Kliknij „Zapisz mapę i napis w XIAO”. " +
+        (next > 0
+          ? "Dla dokładnych boków przestaw kamerę (" + $("side").options[next].text + ") i kliknij Mapuj."
+          : ""),
+    );
+  } finally {
+    lock?.release();
+    await send("END");
+  }
+});
+function index() {
+  const i = +$("idx").value - 1;
+  if (!Number.isInteger(i) || i < 0 || i >= n)
+    throw Error("Sprawdź numer diody.");
+  return i;
+}
+action("locate", async () => {
+  await send("FIND " + index());
+  msg("Wybrana dioda świeci przez 5 s.");
+});
+video.onclick = (e) => {
+  if (busy) return;
+  try {
+    const i = index(),
+      r = video.getBoundingClientRect();
+    if (side() === 0) frontAspect = video.videoWidth / video.videoHeight;
+    views[side()] ??= Array(n).fill(null);
+    exact = gain = null;
+    views[side()][i] = [
+      (e.clientX - r.left) / r.width,
+      (e.clientY - r.top) / r.height,
+    ];
+    $("idx").value = Math.min(n, i + 2);
+    rebuild();
+    msg("Poprawiono LED nr " + (i + 1));
+  } catch (err) {
+    msg(err.message);
+  }
+};
+action("clear", () => {
+  views[side()] = null;
+  exact = gain = null;
+  rebuild();
+});
+function mapData() {
+  return {
+    n,
+    turns: +$("turns").value,
+    views,
+    exact,
+    gain,
+    points,
+    caption: $("caption").value,
+    gap: +$("gap").value,
+    ink: $("ink").selectedIndex,
+    smooth: $("smooth").selectedIndex,
+    stepMs,
+    letterWidth: +$("letterWidth").value,
+    autoWidth: $("autoWidth").checked,
+    autoRate: $("autoRate").checked,
+    frontAspect,
+  };
+}
+action("download", () => {
+  const a = document.createElement("a");
+  a.download = "choinka.json";
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(mapData())]));
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$("file").onchange = async (e) => {
+  try {
+    const o = JSON.parse(await e.target.files[0].text());
+    const valid = (p) =>
+      p === null ||
+      (Array.isArray(p) &&
+        p.length === 2 &&
+        p.every((v) => Number.isFinite(v) && v >= 0 && v <= 1));
+    if (
+      !Number.isInteger(o.n) ||
+      o.n < 1 ||
+      o.n > 720 ||
+      !Number.isFinite(o.turns) ||
+      o.turns < 1 ||
+      o.turns > 40 ||
+      !Array.isArray(o.views) ||
+      o.views.length !== 4 ||
+      !o.views.every(
+        (v) =>
+          v === null ||
+          (Array.isArray(v) && v.length === o.n && v.every(valid)),
+      )
+    )
+      throw Error();
+    views = o.views;
+    exact =
+      Array.isArray(o.exact) &&
+      o.exact.length === o.n &&
+      o.exact.every(
+        (p) =>
+          Array.isArray(p) &&
+          p.length === 3 &&
+          p.every((v) => Number.isFinite(v) && v >= 0 && v <= 1),
+      )
+        ? o.exact
+        : null;
+    // Wzmocnienie jasności każdej diody. 64 oznacza brak zmiany.
+    gain =
+      Array.isArray(o.gain) &&
+      o.gain.length === o.n &&
+      o.gain.every((v) => Number.isInteger(v) && v >= 16 && v <= 255)
+        ? o.gain
+        : null;
+    const badGain = o.gain != null && !gain;
+    frontAspect =
+      Number.isFinite(o.frontAspect) &&
+      o.frontAspect > 0.1 &&
+      o.frontAspect < 10
+        ? o.frontAspect
+        : 1;
+    $("autoWidth").checked = o.autoWidth !== false;
+    $("autoRate").checked = o.autoRate !== false;
+    n = o.n;
+    $("num").value = n;
+    $("turns").value = o.turns;
+    $("rate").value =
+      51 -
+      (Number.isInteger(o.stepMs) &&
+      o.stepMs >= 60 &&
+      o.stepMs <= 450 &&
+      o.stepMs % 10 === 0
+        ? o.stepMs
+        : 180) /
+        10;
+    setSpeed();
+    $("letterWidth").value =
+      Number.isInteger(o.letterWidth) &&
+      o.letterWidth >= 5 &&
+      o.letterWidth <= 10
+        ? o.letterWidth
+        : 5;
+    $("caption").value = String(o.caption || "").slice(0, 32);
+    $("gap").value =
+      Number.isInteger(o.gap) && o.gap >= 0 && o.gap <= 6 ? o.gap : 1;
+    $("gapRead").textContent = $("gap").value;
+    $("smooth").selectedIndex =
+      Number.isInteger(o.smooth) && o.smooth >= 0 && o.smooth <= 2
+        ? o.smooth
+        : 2;
+    $("ink").selectedIndex =
+      Number.isInteger(o.ink) && o.ink >= 0 && o.ink <= 4 ? o.ink : 0;
+    bitmap();
+    rebuild();
+    msg(
+      badGain
+        ? "Wczytano pomiary. Pominięto błędne pole gain: wymaga " + n + " liczb całkowitych od 16 do 255."
+        : "Wczytano pomiary.",
+    );
+  } catch {
+    msg("Nieprawidłowy plik pomiarów.");
+  }
+};
+$("front").onclick = () => {
+  angle = 0;
+  $("rotate").checked = false;
+};
+$("quality").onchange = () => {
+  $("legend").hidden = !$("quality").checked;
+};
+let drag;
+canvas.onpointerdown = (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  drag = e.clientX;
+  $("rotate").checked = false;
+};
+canvas.onpointermove = (e) => {
+  if (drag !== undefined) {
+    angle += (e.clientX - drag) * 0.012;
+    drag = e.clientX;
+  }
+};
+canvas.onlostpointercapture = () => (drag = undefined);
+function color(p, i, t, frame) {
+  if ($("quality").checked) return ["#ff655f", "#ffca62", "#62ffcd"][p.grade];
+  const [x, y, z] = p.xyz;
+  if (effect === 0)
+    return (
+      "hsl(184 90% " +
+      (16 + 59 * (0.5 + 0.5 * Math.cos(12 * y + 5 * x + 4 * z - 3 * t)) ** 2) +
+      "%)"
+    );
+  if (effect === 1)
+    return "hsl(" + 360 * (x + 0.6 * y + 0.4 * z - 0.15 * t) + " 90% 62%)";
+  if (effect === 2 || effect >= 5) {
+    const tint = spatial(
+      effect,
+      Math.round(x * 255) / 255,
+      Math.round(y * 255) / 255,
+      Math.round(z * 255) / 255,
+      Math.max(0, t - started / 1000),
+      frame,
+    );
+    if (frame?.id >= 13 && Math.max(...tint) < 0.065) return null;
+    const beat = Math.sqrt(pulse(effect, Math.max(0, t - started / 1000)));
+    return (
+      "rgb(" +
+      tint.map((c) => Math.round(255 * beat * Math.min(1, c))).join(",") +
+      ")"
+    );
+  }
+  if (effect === 3) {
+    const ms = Math.max(0, t * 1000 - started);
+    const k = cells.get(i);
+    const rgb = textSample(
+      chars,
+      grid.length / 5,
+      k,
+      ms,
+      +$("gap").value,
+      $("ink").selectedIndex,
+      $("smooth").selectedIndex,
+      offsets[k],
+      stepMs,
+      +$("letterWidth").value,
+    );
+    if (!rgb || Math.max(...rgb) < 0.008) return null;
+    return (
+      "rgb(" +
+      rgb
+        .map((v) => Math.round(255 * Math.sqrt(Math.min(1, 2.4 * v))))
+        .join(",") +
+      ")"
+    );
+  }
+  return "#ffb357";
+}
+function draw(ms) {
+  const elapsed = Math.max(0, ms - started) / 1000;
+  const film = moviePlayer?.active;
+  if (film) moviePlayer.tick(ms);
+  const active = film ? -1 : currentEffect(effect, elapsed);
+  const frame = active >= 11 ? motionFrame(active, elapsed) : null;
+  const showObject = active >= 13;
+  const guided = showObject && active <= 15;
+  $("outlineControl").hidden = !guided;
+  if (!film && effect >= 5) {
+    const note =
+      (effect === 10
+        ? effectNames[active] + " · zmiana co 12 s. "
+        : effect === 16
+          ? effectNames[active] + " · zmiana co 8 s. "
+          : effect === 32
+            ? effectNames[active] + " · zmiana co 10 s. "
+          : "") + effectNotes[active - 5];
+    if ($("motion").textContent !== note) $("motion").textContent = note;
+  }
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight,
+    d = Math.min(devicePixelRatio, 2);
+  if (
+    canvas.width !== Math.round(w * d) ||
+    canvas.height !== Math.round(h * d)
+  ) {
+    canvas.width = Math.round(w * d);
+    canvas.height = Math.round(h * d);
+  }
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if ($("rotate").checked) angle += 0.006;
+  const size = Math.min(w * 0.82, h * 0.74),
+    sin = Math.sin(angle),
+    cos = Math.cos(angle);
+  const scaleY = showObject || film ? Math.min(h * 0.8, w * 0.78) : h * 0.87;
+  const scaleX = showObject || film ? scaleY : size;
+  function project(x, y, z) {
+    const depth = z * cos - x * sin;
+    return {
+      x: w / 2 + scaleX * (x * cos + z * sin),
+      y:
+        h / 2 +
+        y * scaleY +
+        (effect === 3 || showObject || film ? 0 : scaleX * 0.09 * depth),
+      z: depth,
+    };
+  }
+  if (guided && $("outline").checked && !$("quality").checked)
+    drawGuide(ctx, frame, project);
+  const dots = points.map((p, i) => {
+    const [x, y, z] = p.xyz.map((a) => a - 0.5);
+    const dot = project(x, y, z);
+    dot.c = film ? moviePlayer.color(i) : color(p, i, ms / 1000, frame);
+    return dot;
+  });
+  if ($("wire").checked) {
+    ctx.beginPath();
+    dots.forEach((p) => ctx.lineTo(p.x, p.y));
+    ctx.strokeStyle = "#48716b";
+    ctx.stroke();
+  }
+  const glow = 0.3 + (0.7 * +$("level").value) / 255;
+  const isText = !film && effect === 3 && !$("quality").checked;
+  const isContour = showObject && !$("quality").checked;
+
+  for (const p of dots.sort((a, b) =>
+    isText || isContour ? Number(!!a.c) - Number(!!b.c) : a.z - b.z,
+  )) {
+    if (film && !p.c) continue;
+    if (isContour || film) {
+      if (!p.c) continue;
+      const r = scaleX * Math.min(0.024, 0.32 / Math.sqrt(n));
+      ctx.globalAlpha = 0.45 + 0.55 * glow;
+      ctx.fillStyle = ctx.shadowColor = p.c;
+      ctx.shadowBlur = 1.45 * r;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      continue;
+    }
+    if (isText) {
+      ctx.fillStyle = p.c || "#254343";
+      const r = p.c ? size * (grid.length >= 45 ? 0.025 : 0.032) : 1.7;
+      ctx.globalAlpha = p.c ? glow : 0.65;
+      ctx.shadowColor = p.c || "transparent";
+      ctx.shadowBlur = p.c ? r * 1.35 : 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      continue;
+    }
+    const r =
+      Math.max(1.7, Math.min(5, (size / Math.sqrt(n)) * 0.16)) *
+      (1 + p.z * 0.55);
+    ctx.fillStyle = p.c;
+    for (const [k, a] of [
+      [3, 0.07],
+      [1.7, 0.16],
+      [1, 1],
+    ]) {
+      ctx.globalAlpha = a * glow;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r * k, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(draw);
+}
+choose({ "#napis": 3, "#pokaz": 10, "#bryly": 16 }[location.hash] ?? 0);
+bitmap();
+rebuild();
+requestAnimationFrame(draw);
+
+action("status", () => send("STATUS"));
+$("frontOnly").onchange = async () => {
+  const on = $("frontOnly").checked;
+  try {
+    await send("FRONT " + Number(on));
+    msg(on ? "Tył zgaszony. Przód świeci jaśniej." : "Świeci cała choinka.");
+  } catch (e) {
+    $("frontOnly").checked = !on;
+    msg(e.message);
+  }
+};
+
+action("autoBudget", async () => {
+  if (
+    !confirm(
+      "Cała taśma: " + Math.max(strip, n) + " diod. Czy jest zasilana bezpośrednio z zasilacza 5 V, z pominięciem płytki?",
+    )
+  )
+    return;
+  await send("AUTO1A " + Math.max(strip, n));
+  await send("STATUS");
+  msg("Aktywne ograniczenie średniego prądu. Szczyty mogą przekraczać 1 A.");
+});
+action("saveIdle", async () => {
+  const ma = $("idle").valueAsNumber;
+  if (!Number.isInteger(ma) || ma < 0 || ma > 1000)
+    throw Error("Wpisz pomiar w mA.");
+  if (
+    ma > 0 &&
+    ma < 580 &&
+    !confirm(
+      "Czy to zmierzony pobór obu taśm z zapasem, przy zasilaniu osobnym zasilaczem?",
+    )
+  )
+    return;
+  await send("IDLE " + ma);
+  await send("STATUS");
+  msg("Zapisano pomiar.");
+});
+if (lan) {
+  $("otaBox").hidden = false;
+  $("usb").textContent = "Wi-Fi · stan";
+  $("stream").textContent = "Wyślij przez Wi-Fi";
+  send("STATUS").catch((e) => msg(e.message));
+  async function restart(image) {
+    if (moviePlayer?.active) await moviePlayer.stop();
+    const out = $("otaResult");
+    const before = (await post("/cmd", "STATUS")).split(" ");
+    const expected = image
+      ? hex(new Uint8Array(await image.slice(176, 180).arrayBuffer()))
+      : null;
+    out.textContent = "Trwa zapis. Pozostaw zasilanie.";
+    try {
+      await post(image ? "/ota" : "/cmd", image || "RESTART");
+    } catch (e) {
+      if (e.message.startsWith("XIAO odrzuciło")) {
+        out.textContent = e.message;
+        throw e;
+      }
+    }
+    out.textContent = "Czekam na ponowne połączenie z XIAO.";
+    for (let i = 0; i < 12; i++) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, i === 0 ? 8000 : 4000),
+      );
+      try {
+        const response = await post("/cmd", "STATUS");
+        const fields = response.split(" ");
+        if (fields[8] !== "1") continue;
+        if (image && (fields[10] !== expected || fields[11] === before[11]))
+          continue;
+        ack(response);
+        out.textContent =
+          "Potwierdzono uruchomienie " +
+          fields.slice(9, 12).join(" ") +
+          ". Odśwież panel.";
+        return;
+      } catch {}
+    }
+    out.textContent =
+      "Brak potwierdzenia. Sprawdź adres IP i wersję przed kolejną próbą.";
+  }
+  action("restart", () => restart());
+  action("ota", async () => {
+    const f = $("otaFile").files[0];
+    if (!f || f.size > 0x1f0000 || f.size < 1024)
+      throw Error("Wybierz Aktualizacja-C6.bin.");
+    const a = new Uint8Array(await f.slice(0, 112).arrayBuffer());
+    if (
+      a[0] !== 233 ||
+      a[12] !== 13 ||
+      new TextDecoder().decode(a.slice(80, 88)) !== "choinka\0"
+    )
+      throw Error("Wymagany obraz aplikacji choinka ESP32-C6.");
+    if (confirm("Zaktualizować firmware XIAO i uruchomić ponownie?"))
+      await restart(f);
+  });
+}
+
+</script>
+  <script>
+"use strict";
+// Wspólna scena 128 × 128. Motywy rysujemy względem środka kadru.
+const gallery = (() => {
+  const { sin, cos, PI } = Math,
+    tau = 2 * PI;
+  const groups = ["Symbole", "Święta", "Natura", "Geometria", "Fale i rytm"];
+  const styles = ["Puls", "Echo", "Zorza"];
+  const palette = ["#ff3158", "#ffb522", "#2ae9cb", "#66adff", "#ea67ff"];
+  const paths = new Map();
+  function render(g, id, t) {
+    const motif = id % 50,
+      mode = Math.floor(id / 50),
+      beat = sin(t * 4),
+      slow = sin(t * 1.6);
+    g.save();
+    g.translate(64, 68);
+    g.lineJoin = g.lineCap = "round";
+    function path(d) {
+      if (!paths.has(d)) paths.set(d, new Path2D(d));
+      g.fill(paths.get(d), "evenodd");
+    }
+    function oval(x, y, a, b = a, angle = 0) {
+      g.beginPath();
+      g.ellipse(x, y, a, b, angle, 0, tau);
+      g.fill();
+    }
+    function line(w, ...xy) {
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(xy[0], xy[1]);
+      for (let j = 2; j < xy.length; j += 2) g.lineTo(xy[j], xy[j + 1]);
+      g.stroke();
+    }
+    function ring(x, y, r, w) {
+      g.beginPath();
+      g.arc(x, y, r, 0, tau);
+      g.lineWidth = w;
+      g.stroke();
+    }
+    function radial(n, fn, angle = 0) {
+      for (let i = 0; i < n; i++) {
+        g.save();
+        g.rotate((i * tau) / n + angle);
+        fn(i);
+        g.restore();
+      }
+    }
+    function star(n, r, a, angle = 0) {
+      g.beginPath();
+      for (let i = 0; i < 2 * n; i++) {
+        const u = (PI * i) / n + angle,
+          k = i % 2 ? a : r;
+        g.lineTo(k * sin(u), -k * cos(u));
+      }
+      g.closePath();
+      g.fill();
+    }
+    function wave(y, w, f, a, phase) {
+      g.beginPath();
+      for (let x = -106; x <= 106; x += 3)
+        g.lineTo(x, y + a * sin(f * x + phase));
+      g.lineWidth = w;
+      g.stroke();
+    }
+    function ink(i = 0) {
+      let c = palette[(motif + i) % 5];
+      if (mode === 1) c = ["#40dfff", "#bd58ff", "#ff5eae"][(layer + i) % 3];
+      if (mode === 2)
+        c = i % 3 === 0 ? gradient : i % 3 === 1 ? "#ffedac" : "#69faff";
+      g.strokeStyle = g.fillStyle = c;
+    }
+    const gradient = g.createLinearGradient(
+      -55 * cos(t),
+      -55 * sin(t),
+      55 * cos(t),
+      55 * sin(t),
+    );
+    for (let i = 0; i <= 6; i++)
+      gradient.addColorStop(
+        i / 6,
+        "hsl(" + ((i * 48 + 80 * t) % 360) + " 96% 60%)",
+      );
+    let layer = 0;
+    function heart() {
+      path("M0 43 C-77 -10 -37 -66 0 -12 C37 -66 77 -10 0 43");
+    }
+    function tree() {
+      path(
+        "M0 -55 L31 -12 H18 L44 14 H28 L52 35 H8 V48 H-8 V35 H-52 L-28 14 H-44 L-18 -12 H-31Z",
+      );
+    }
+    function draw() {
+      ink();
+      switch (motif) {
+        case 0:
+          heart();
+          break;
+        case 1:
+          star(5, 52, 24, 0.35 * slow);
+          break;
+        case 2:
+          g.rotate(0.22 * slow);
+          path("M7 -53 L-36 6 H-8 L-18 46 L38 -13 H9 L23 -53Z");
+          break;
+        case 3:
+          g.rotate(0.25 * slow);
+          path("M-18 21 V-35 L37 -48 V19 H26 V-22 L-7 -14 V21Z");
+          oval(-29, 21, 19, 15);
+          oval(16, 21, 19, 15);
+          break;
+        case 4:
+          ring(0, 0, 45, 9);
+          oval(-16, -11, 6, 9);
+          oval(16, -11, 7, 5 + 4 * beat);
+          g.beginPath();
+          g.arc(0, 2, 27, 0.35, PI - 0.35);
+          g.stroke();
+          break;
+        case 5:
+          g.rotate(0.15 * slow);
+          path("M-38 28 L-48 -31 L-19 -9 L0 -44 L19 -9 L48 -31 L38 28Z");
+          ink(1);
+          line(9, -32, 41, 32, 41);
+          break;
+        case 6:
+          radial(
+            2,
+            () => {
+              g.translate(25, 0);
+              g.scale(0.55, 0.55);
+              heart();
+            },
+            t,
+          );
+          break;
+        case 7:
+          g.rotate(0.4 * slow);
+          path("M0 -53 L16 -13 L44 0 L16 14 L0 49 L-16 14 L-44 0 L-16 -13Z");
+          break;
+        case 8:
+          g.rotate(0.4 * slow);
+          path("M-49 -14 L-26 -40 H26 L49 -14 L0 42Z");
+          ink(3);
+          line(7, -35, -13, 35, -13);
+          line(6, -15, -13, 0, 25, 15, -13);
+          break;
+        case 9:
+          g.rotate(0.2 * slow);
+          path(
+            "M0 -54 Q33 -32 23 14 L42 32 L15 24 H-15 L-42 32 L-23 14 Q-33 -32 0 -54",
+          );
+          ink(2);
+          oval(0, -14, 11);
+          ink(1);
+          oval(0, 35, 10, 14 + 5 * beat);
+          break;
+        case 10:
+          ink(2);
+          tree();
+          ink(1);
+          g.translate(0, -44);
+          star(5, 16, 8, t);
+          break;
+        case 11:
+          radial(
+            6,
+            () => {
+              line(8, 0, 0, 0, -49);
+              line(7, -12, -39, 0, -26, 12, -39);
+            },
+            t * 0.48,
+          );
+          break;
+        case 12:
+          g.rotate(0.5 * sin(3 * t));
+          path("M-41 22 Q-28 9 -28 -15 A28 28 0 0 1 28 -15 Q28 9 41 22Z");
+          ink(4);
+          oval(0, 33, 12);
+          break;
+        case 13:
+          g.fillRect(-39, -6, 78, 46);
+          g.translate(0, -9 + 7 * slow);
+          g.fillRect(-45, -15, 90, 16);
+          ink(3);
+          line(12, 0, -21, 0, 45);
+          ring(-14, -29, 13, 9);
+          ring(14, -29, 13, 9);
+          break;
+        case 14:
+          g.rotate(0.35 * slow);
+          oval(0, 6, 41);
+          line(14, 0, -35, 0, -49);
+          ink(2);
+          wave(4, 12, 0.1, 6, t * 3);
+          break;
+        case 15:
+          ring(0, 0, 39, 20);
+          radial(
+            8,
+            (i) => {
+              ink(i);
+              oval(0, -39, 7);
+            },
+            t * 0.6,
+          );
+          break;
+        case 16:
+          g.fillRect(-17, -5, 34, 49);
+          ink(1);
+          g.translate(5 * slow, -23);
+          oval(0, 0, 12, 20 + 4 * beat, 0.22 * slow);
+          break;
+        case 17:
+          g.translate(7 * slow, 0);
+          oval(0, 16, 32);
+          oval(0, -25, 22);
+          ink(2);
+          line(10, -22, -9, 24, -9);
+          ink(1);
+          line(7, 0, -24, 23, -22);
+          break;
+        case 18:
+          g.rotate(0.3 * slow);
+          g.beginPath();
+          g.arc(0, -20, 23, PI, tau);
+          g.lineTo(23, 42);
+          g.lineWidth = 19;
+          g.stroke();
+          ink(2);
+          for (let y = -13; y < 42; y += 19) line(8, 17, y + 5, 29, y - 1);
+          break;
+        case 19:
+          radial(
+            8,
+            (i) => {
+              ink(i % 2);
+              starRay(i);
+            },
+            0.4 * t,
+          );
+          break;
+        case 20:
+          oval(0, 0, 26);
+          radial(10, () => line(9, 0, -37, 0, -48), t * 0.6);
+          break;
+        case 21:
+          g.rotate(0.4 * slow);
+          path("M20 -45 A47 47 0 1 0 35 33 A43 43 0 0 1 20 -45");
+          ink(2);
+          g.translate(26, -10);
+          star(5, 15, 7, t);
+          break;
+        case 22:
+          radial(7, () => oval(0, -28, 12, 22), 0.6 * t);
+          ink(4);
+          oval(0, 0, 14);
+          break;
+        case 23:
+          for (let i of [-1, 1]) {
+            g.save();
+            g.scale(i * (0.73 + 0.26 * beat), 1);
+            oval(29, -16, 28, 18, -0.72);
+            oval(23, 18, 21, 15, 0.8);
+            g.restore();
+          }
+          ink(2);
+          line(8, 0, -25, 0, 26);
+          break;
+        case 24:
+          g.rotate(0.35 * slow);
+          path("M-31 34 Q-60 -34 40 -46 Q53 35 -31 34");
+          ink(3);
+          line(7, -42, 45, 20, -21);
+          break;
+        case 25:
+          g.translate(10 * slow, 0);
+          oval(-6, 0, 34, 23);
+          path("M18 0 L49 -25 V25Z");
+          ink(2);
+          oval(-22, -5, 6);
+          break;
+        case 26:
+          g.rotate(0.15 * sin(5 * t));
+          path(
+            "M0 -55 Q3 -25 28 -18 L31 -32 Q74 24 0 44 Q-63 25 -31 -26 L-21 -10Z",
+          );
+          ink(1);
+          oval(0, 17, 15, 20 + 6 * beat);
+          break;
+        case 27:
+          g.translate(0, 12 * slow);
+          path("M0 -47 Q-66 35 0 42 Q66 35 0 -47");
+          ink(1);
+          oval(-14, 15, 6, 11, -0.5);
+          break;
+        case 28:
+          g.rotate(0.4 * slow);
+          oval(0, 0, 31);
+          ink(2);
+          g.beginPath();
+          g.ellipse(0, 0, 54, 13, -0.45, 0, tau);
+          g.lineWidth = 8;
+          g.stroke();
+          break;
+        case 29:
+          radial(
+            3,
+            (i) => {
+              ink(i);
+              line(11, 0, 0, 22, -18, 18, -45);
+            },
+            t,
+          );
+          break;
+        case 30:
+          star(3, 53, 26.5, t);
+          break;
+        case 31:
+          g.rotate(0.7 * t);
+          g.lineWidth = 14;
+          g.strokeRect(-33, -33, 66, 66);
+          ink(3);
+          g.rotate(-1.7 * t);
+          g.fillRect(-14, -14, 28, 28);
+          break;
+        case 32:
+          for (let i = 0; i < 3; i++) {
+            ink(i);
+            ring(0, 0, 4 + ((i * 19 + 18 * t) % 57), 9);
+          }
+          break;
+        case 33:
+          radial(
+            5,
+            (i) => {
+              ink(i);
+              line(13, 0, 0, 0, -27, 13, -42);
+            },
+            -t,
+          );
+          break;
+        case 34:
+          g.rotate(0.38 * slow);
+          for (let i of [-1, 1]) ring(i * 23, 0, 23, 12);
+          ink(2);
+          oval(46 * cos(t), 22 * sin(t * 2), 9);
+          break;
+        case 35:
+          radial(
+            4,
+            (i) => {
+              ink(i);
+              g.fillRect(4, 4, 30 + 8 * slow, 30 + 8 * slow);
+            },
+            0.65 * t,
+          );
+          break;
+        case 36:
+          radial(
+            3,
+            (i) => {
+              ink(i);
+              ring(0, 22, 25, 10);
+            },
+            t * 0.62,
+          );
+          break;
+        case 37:
+          for (let i = 0; i < 26; i++) {
+            let a = t * 2 - i * 0.23;
+            ink(Math.floor(i / 6));
+            oval(39 * cos(a), 39 * sin(a), 12 - i * 0.4);
+          }
+          break;
+        case 38:
+          g.rotate(t * 0.6);
+          star(12, 50, 37);
+          ink(1);
+          ring(0, 0, 22, 12);
+          break;
+        case 39:
+          radial(
+            2,
+            () => {
+              line(14, -38, -34, 0, -9, 38, -34);
+            },
+            0.6 * slow,
+          );
+          break;
+        case 40:
+          g.rotate(t * 0.8);
+          for (let i = -6; i <= 6; i++) {
+            ink((i + 6) % 3);
+            g.fillRect(i * 20, -116, 19, 232);
+          }
+          break;
+        case 41:
+          for (let i = -3; i <= 3; i++) {
+            ink(i + 3);
+            wave(i * 25, 13, 0.065, 15, t * 3 + i);
+          }
+          break;
+        case 42:
+          for (let i = -3; i <= 3; i++) {
+            ink(i + 3);
+            let h = 28 + 22 * sin(t * 4 + i * 1.6);
+            g.fillRect(i * 17 - 6, -h, 12, h * 2);
+          }
+          break;
+        case 43:
+          g.rotate(0.6 * slow);
+          for (let i = -3; i <= 3; i++) {
+            ink(i + 3);
+            line(
+              11,
+              -78,
+              29 * i,
+              -39,
+              29 * i - 17,
+              0,
+              29 * i,
+              39,
+              29 * i - 17,
+              78,
+              29 * i,
+            );
+          }
+          break;
+        case 44:
+          g.rotate(t * 0.45);
+          for (let i = -4; i <= 4; i++)
+            for (let j = -4; j <= 4; j++) {
+              if ((i + j) % 2 === 0) {
+                ink((i - j + 8) % 5);
+                g.fillRect(i * 24 - 12, j * 24 - 12, 23, 23);
+              }
+            }
+          break;
+        case 45:
+          for (let i = 0; i < 7; i++) {
+            ink(i);
+            oval(
+              41 * sin(t + i * 4),
+              72 - ((t * 32 + i * 21) % 145),
+              6 + i * 1.8,
+            );
+          }
+          break;
+        case 46:
+          radial(
+            8,
+            (i) => {
+              ink(i % 3);
+              g.beginPath();
+              g.moveTo(0, 0);
+              g.arc(0, 0, 110, 0, 0.52);
+              g.fill();
+            },
+            0.52 * t,
+          );
+          break;
+        case 47:
+          for (let i = 0; i < 7; i++) {
+            ink(i);
+            let y = ((t * 65 + i * 53) % 176) - 88;
+            line(10, i * 17 - 51, y, i * 17 - 51, y + 28);
+          }
+          break;
+        case 48:
+          for (let i = 0; i < 2; i++) {
+            ink(i);
+            wave(0, 15, 0.048, 36, t * 3 + i * PI);
+          }
+          break;
+        case 49:
+          g.translate(0, 48);
+          for (let i = 0; i < 5; i++) {
+            ink(i);
+            g.beginPath();
+            g.arc(0, 0, 18 + 15 * i + 8 * slow, PI, tau);
+            g.lineWidth = 12;
+            g.stroke();
+          }
+          break;
+      }
+    }
+    function starRay(i) {
+      line(9, 0, -5, 0, i % 2 ? -30 : -49);
+    }
+    for (layer = 0; layer < (mode === 1 ? 3 : 1); layer++) {
+      g.save();
+      const k =
+        mode === 1
+          ? 1.17 - 0.33 * layer + 0.075 * slow
+          : mode === 0
+            ? 0.97 + 0.11 * beat
+            : 1 + 0.08 * slow;
+      g.scale(k, k);
+      if (mode === 1) {
+        g.rotate((layer - 1) * 0.19 * slow);
+        g.globalAlpha = [0.35, 0.67, 1][layer];
+      }
+      draw();
+      g.restore();
+    }
+    g.restore();
+  }
+  const names = [
+    "Serce",
+    "Gwiazda",
+    "Błyskawica",
+    "Nuta",
+    "Uśmiech",
+    "Korona",
+    "Dwa serca",
+    "Iskra",
+    "Diament",
+    "Rakieta",
+    "Choinka",
+    "Śnieżynka",
+    "Dzwonek",
+    "Prezent",
+    "Bombka",
+    "Wieniec",
+    "Świeca",
+    "Bałwan",
+    "Laska cukrowa",
+    "Gwiazda polarna",
+    "Słońce",
+    "Księżyc",
+    "Kwiat",
+    "Motyl",
+    "Liść",
+    "Rybka",
+    "Ogień",
+    "Kropla",
+    "Saturn",
+    "Wir",
+    "Trójkąt",
+    "Kwadraty",
+    "Kręgi",
+    "Wiatrak",
+    "Ósemka",
+    "Mozaika",
+    "Trzy obręcze",
+    "Kometa",
+    "Zębatka",
+    "Klepsydra",
+    "Pasy",
+    "Fale",
+    "Korektor",
+    "Zygzaki",
+    "Szachownica",
+    "Bańki",
+    "Promienie",
+    "Deszcz",
+    "Wstęgi",
+    "Tęcza",
+  ];
+  const entries = styles.flatMap((style, m) =>
+    names.map((name, i) => ({
+      id: m * 50 + i,
+      group: groups[Math.floor(i / 10)],
+      name: name + " · " + style,
+    })),
+  );
+  return { render, entries, groups, styles };
+})();
+
+</script>
+  <script>
+"use strict";
+(() => {
+  const stage = $("filmCanvas"),
+    g = stage.getContext("2d", { willReadFrequently: true });
+  const source = $("filmSource"),
+    status = $("filmStatus"),
+    size = stage.width;
+  let url,
+    live = false,
+    demo = false,
+    streaming = false,
+    flight = null,
+    stopTask = null;
+  let pixels = [],
+    last = -Infinity,
+    epoch = 0,
+    sent = 0,
+    stamp = 0,
+    rate = 0;
+  const select = $("scene"),
+    cycle = $("cycleScene"),
+    category = $("category"),
+    variant = $("variant");
+  let favorites = new Set(),
+    activeScene = null,
+    sceneTime = 0,
+    previous = 0,
+    nextChange = 0;
+  const key = "choinka.gallery.v1";
+  try {
+    favorites = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+  } catch {
+    $("saveWarning").hidden = false;
+  }
+  for (const name of gallery.groups) category.add(new Option(name, name));
+  gallery.styles.forEach((name, i) => variant.add(new Option(name, String(i))));
+  const entry = () => gallery.entries[Number(select.value)];
+  $("tiles").parentNode.ontoggle = () => {
+    if ($("tiles").parentNode.open) {
+      thumbnails();
+      favoriteState();
+    }
+  };
+  function thumbnails() {
+    if (!$("tiles").parentNode.open) return;
+    const tiles = $("tiles");
+    tiles.replaceChildren();
+    for (const option of select.options) {
+      const id = Number(option.value);
+      const button = document.createElement("button"),
+        canvas = document.createElement("canvas");
+      button.title = option.text;
+      button.setAttribute("aria-label", option.text);
+      canvas.width = canvas.height = 96;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(0.75, 0.75);
+      gallery.render(ctx, id, 1.3);
+      button.append(
+        canvas,
+        (favorites.has(id) ? "★ " : "") + option.text.slice(0, 3),
+      );
+      button.onclick = () => {
+        select.value = option.value;
+        preview();
+      };
+      tiles.append(button);
+    }
+  }
+  function favoriteState() {
+    const tiles = $("tiles");
+    tiles.querySelector(".sel")?.classList.remove("sel");
+    tiles.children[select.selectedIndex]?.classList.add("sel");
+    const marked = select.value !== "" && favorites.has(entry().id);
+    $("favScene").textContent = marked ? "★" : "☆";
+    $("favScene").setAttribute("aria-pressed", String(marked));
+    $("amount").textContent = select.length + " anim. · ★ " + favorites.size;
+  }
+  function filter() {
+    const old = select.value;
+    select.replaceChildren();
+    for (const item of gallery.entries) {
+      if (
+        category.value === "fav"
+          ? !favorites.has(item.id)
+          : category.value && item.group !== category.value
+      )
+        continue;
+      if (
+        variant.value !== "" &&
+        Math.floor(item.id / 50) !== Number(variant.value)
+      )
+        continue;
+      select.add(
+        new Option(
+          String(item.id + 1).padStart(3, "0") + " · " + item.name,
+          item.id,
+        ),
+      );
+    }
+    select.value = old;
+    if (select.selectedIndex < 0 && select.length) select.selectedIndex = 0;
+    thumbnails();
+    favoriteState();
+    if (!select.length) {
+      cycle.checked = false;
+      status.textContent =
+        "Brak animacji w tym filtrze. Zmień kategorię lub styl.";
+      if (activeScene !== null && live)
+        stop()
+          .then(
+            () =>
+              (status.textContent =
+                "Brak animacji w tym filtrze. Zmień kategorię lub styl."),
+          )
+          .catch((e) => msg(e.message));
+    }
+  }
+  function choose(ms) {
+    activeScene = entry();
+    previous = ms;
+    sceneTime = 0;
+    nextChange = ms + 8000;
+    favoriteState();
+  }
+  function move(delta) {
+    if (select.length)
+      select.selectedIndex =
+        (select.selectedIndex + delta + select.length) % select.length;
+  }
+  async function playScene() {
+    if (!select.length) throw Error("Zmień filtr lub dodaj ulubione.");
+    if (live && activeScene !== null) choose(performance.now());
+    else await start("gallery");
+  }
+  function preview() {
+    playScene().catch((e) => msg(e.message));
+  }
+  category.onchange = variant.onchange = () => {
+    filter();
+    if (select.length) preview();
+  };
+  select.onchange = preview;
+  cycle.onchange = () => {
+    if (cycle.checked) {
+      if (!select.length) cycle.checked = false;
+      preview();
+    }
+  };
+  action("runScene", playScene);
+  action("nextScene", () => {
+    move(1);
+    return playScene();
+  });
+  action("prevScene", () => {
+    move(-1);
+    return playScene();
+  });
+  $("favScene").onclick = () => {
+    if (!select.length) return;
+    const id = entry().id;
+    if (favorites.has(id)) favorites.delete(id);
+    else favorites.add(id);
+    try {
+      localStorage.setItem(key, JSON.stringify([...favorites]));
+    } catch {
+      $("saveWarning").hidden = false;
+    }
+    filter();
+    if (live && activeScene !== null && select.length && id !== entry().id)
+      preview();
+  };
+  filter();
+
+  // Krzywa działa na maksimum RGB. Wspólny mnożnik zachowuje proporcje kanałów.
+  const gain = new Float32Array(256);
+  const sliders = [
+    "gamma",
+    "compress",
+    "black",
+    "zoomFilm",
+    "yFilm",
+    "sceneSpeed",
+  ];
+  const presets = {
+    soft: [100, 25, 4],
+    vivid: [135, 10, 14],
+    dark: [75, 55, 2],
+    raw: [100, 0, 0],
+  };
+  function settings() {
+    return Object.fromEntries(sliders.map((id) => [id, +$(id).value / 100]));
+  }
+  function updateTone() {
+    const { gamma, compress, black } = settings();
+    for (let i = 1; i < 256; i++) {
+      const v = Math.pow(Math.max(0, i / 255 - black) / (1 - black), gamma);
+      gain[i] = (255 * v * (1 + 3 * compress)) / (1 + 3 * compress * v) / i;
+    }
+    for (const id of sliders)
+      $(id).nextElementSibling.textContent =
+        id === "gamma" ? (+$(id).value / 100).toFixed(2) : $(id).value + "%";
+  }
+  for (const [i, id] of sliders.entries())
+    $(id).oninput = () => {
+      if (i < 3) $("tone").value = "manual";
+      updateTone();
+    };
+  $("tone").onchange = () => {
+    presets[$("tone").value]?.forEach(
+      (value, i) => ($(sliders[i]).value = value),
+    );
+    updateTone();
+  };
+  $("resetFilm").onclick = () => {
+    for (const id of sliders) $(id).value = $(id).defaultValue;
+    $("tone").value = "soft";
+    updateTone();
+  };
+  updateTone();
+  const info = () => ({
+    projection: $("projection").value,
+    fit: $("fit").value,
+    demo,
+    streaming,
+    scene: activeScene,
+    adjustments: settings(),
+    sourceSeconds: demo || activeScene ? null : source.currentTime,
+  });
+  function example(t) {
+    const phase = t % 12;
+    g.save();
+    g.translate(64, 72);
+    if (phase < 4) {
+      const k = 0.95 + 0.1 * Math.sin(t * 5);
+      g.scale(k, k);
+      g.fillStyle = "#ff3158";
+      g.beginPath();
+      g.moveTo(0, 39);
+      g.bezierCurveTo(-71, -9, -31, -62, 0, -13);
+      g.bezierCurveTo(31, -62, 71, -9, 0, 39);
+      g.fill();
+    } else if (phase < 8) {
+      g.rotate(0.8 * t);
+      for (let i = -6; i <= 6; i++) {
+        g.fillStyle = ["#ffab18", "#00e6ff", "#330a50"][(i + 6) % 3];
+        g.fillRect(i * 20, -120, 19, 240);
+      }
+    } else {
+      g.fillStyle = "#fff";
+      g.textAlign = "center";
+      g.font = "bold 14px sans-serif";
+      g.fillText("WESOŁYCH", 0, -7);
+      g.fillText("ŚWIĄT", 0, 10);
+    }
+    g.restore();
+  }
+  function stageFrame(ms) {
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, size, size);
+    g.save();
+    const scale = +$("zoomFilm").value / 100;
+    g.translate(size / 2, size * (0.5 + $("yFilm").value / 100));
+    g.scale(scale, scale);
+    g.translate(-size / 2, -size / 2);
+    try {
+      if (activeScene) {
+        if (cycle.checked && ms >= nextChange && !busy) {
+          move(1);
+          choose(ms);
+        }
+        sceneTime +=
+          (Math.max(0, ms - previous) * Number($("sceneSpeed").value)) / 100000;
+        previous = ms;
+        gallery.render(g, activeScene.id, sceneTime);
+        return;
+      }
+      if (demo) {
+        example((ms - epoch) / 1000);
+        return;
+      }
+      const w = source.videoWidth,
+        h = source.videoHeight;
+      if (!w || !h || source.readyState < 2) return;
+      const mode = $("fit").value;
+      const k =
+        mode === "cover"
+          ? Math.max(size / w, size / h)
+          : Math.min(size / w, size / h);
+      const dw = mode === "stretch" ? size : w * k,
+        dh = mode === "stretch" ? size : h * k;
+      g.drawImage(source, (size - dw) / 2, (size - dh) / 2, dw, dh);
+    } finally {
+      g.restore();
+    }
+  }
+  function sample(ms) {
+    stageFrame(ms);
+    const rgba = g.getImageData(0, 0, size, size).data;
+    const projection = $("projection").value;
+    const rgb = new Uint8Array(n * 3);
+    const radius = n <= 180 ? 4 : n <= 400 ? 3 : 2;
+    const wrap = projection === "wrap";
+    for (let i = 0; i < n; i++) {
+      if (projection === "visible" && !views[0]?.[i]) continue;
+      const [x, y, z] = points[i].xyz;
+      const u = wrap ? 0.5 + Math.atan2(x - 0.5, z - 0.5) / (2 * Math.PI) : x;
+      const px = Math.round((size - 1) * u),
+        py = Math.round((size - 1) * y);
+      let r = 0,
+        green = 0,
+        b = 0,
+        s = 0;
+      // Miękka próbka z otoczenia punktu ogranicza migotanie drobnych detali.
+      for (let dy = -radius; dy <= radius; dy++)
+        for (let dx = -radius; dx <= radius; dx++) {
+          const w = (radius + 1 - Math.abs(dx)) * (radius + 1 - Math.abs(dy));
+          const ix = wrap
+            ? (px + dx + size) % size
+            : Math.min(size - 1, Math.max(0, px + dx));
+          const iy = Math.min(size - 1, Math.max(0, py + dy)),
+            j = 4 * (iy * size + ix);
+          r += rgba[j] * w;
+          green += rgba[j + 1] * w;
+          b += rgba[j + 2] * w;
+          s += w;
+        }
+      const k = gain[Math.round(Math.max(r, green, b) / s)] / s;
+      rgb[3 * i] = Math.min(255, Math.round(r * k));
+      rgb[3 * i + 1] = Math.min(255, Math.round(green * k));
+      rgb[3 * i + 2] = Math.min(255, Math.round(b * k));
+    }
+    return rgb;
+  }
+  function tick(ms) {
+    if (ms - last < 1000 / 18 && pixels.length === 3 * n) return;
+    last = ms;
+    try {
+      pixels = sample(ms);
+    } catch (e) {
+      stop().catch(() => {});
+      status.textContent = e.message;
+      return;
+    }
+    if ($("projection").value === "visible" && !views[0]) {
+      status.textContent =
+        "Najpierw wykonaj skan z przodu lub wybierz inny rzut.";
+      return;
+    }
+    const label = activeScene
+      ? activeScene.name
+      : demo
+        ? ["Serce", "Ruchome pasy", "Drobne litery"][
+            Math.floor(Math.max(0, ms - epoch) / 4000) % 3
+          ]
+        : "Film";
+    if (streaming && !flight && !pending) {
+      flight = send("RGB " + hex([+$("level").value]) + hex(pixels))
+        .then(() => {
+          sent++;
+          const now = performance.now();
+          if (now - stamp >= 1000) {
+            rate = Math.round((sent * 1000) / (now - stamp));
+            stamp = now;
+            sent = 0;
+          }
+        })
+        .catch((e) => {
+          streaming = false;
+          msg(e.message + " Sprawdź firmware XIAO.");
+        })
+        .finally(() => {
+          flight = null;
+        });
+    }
+    const state = streaming
+      ? (lan ? "Wi-Fi · " : "USB · ") + rate + " kl./s"
+      : "Podgląd";
+    const text = label + " · " + state + " · " + n + " LED";
+    if (status.textContent !== text) status.textContent = text;
+  }
+  function color(i) {
+    const j = i * 3,
+      r = pixels[j],
+      v = pixels[j + 1],
+      b = pixels[j + 2];
+    if (Math.max(r, v, b) < 18) return null;
+    return "rgb(" + r + "," + v + "," + b + ")";
+  }
+  async function stop() {
+    if (stopTask) return stopTask;
+    const end = streaming;
+    live = false;
+    cycle.checked = false;
+    streaming = false;
+    source.pause();
+    status.textContent = "Odtwarzanie na LED zakończone.";
+    $("motion").hidden = effect < 5;
+    $("textInfo").hidden = effect !== 3;
+    if (end) {
+      stopTask = (async () => {
+        if (flight) await flight;
+        if (lan || writer) await send("END");
+      })();
+      try {
+        await stopTask;
+      } finally {
+        stopTask = null;
+      }
+    }
+  }
+  async function start(useDemo) {
+    const cycling = cycle.checked;
+    await stop();
+    if (useDemo === "gallery") cycle.checked = cycling;
+    if (!useDemo) {
+      if (!url)
+        throw Error(
+          "Wybierz plik MP4 lub WebM obsługiwany przez przeglądarkę.",
+        );
+      try {
+        await source.play();
+      } catch {
+        throw Error(
+          "Nie udało się odczytać filmu. Sprawdź kodek lub wybierz WebM.",
+        );
+      }
+    }
+    demo = useDemo === true;
+    activeScene = null;
+    if (useDemo === "gallery") choose(performance.now());
+    else cycle.checked = false;
+    epoch = performance.now();
+    last = -Infinity;
+    live = true;
+    angle = 0;
+    $("rotate").checked = $("quality").checked = $("wire").checked = false;
+    $("legend").hidden = $("motion").hidden = $("textInfo").hidden = true;
+    tick(epoch);
+    msg(
+      lan
+        ? "Podgląd. Kliknij Wyślij przez Wi-Fi."
+        : "Film w podglądzie. Wysyłanie na taśmę wymaga połączenia USB.",
+    );
+  }
+  $("filmFile").onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      await stop();
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(f);
+      source.src = url;
+      source.muted = true;
+      await start(false);
+    } catch (err) {
+      status.textContent = err.message;
+      msg(err.message);
+    }
+  };
+  action("demoFilm", () => start(true));
+  action("showFilm", () => start(false));
+  action("endFilm", stop);
+  action("stream", async () => {
+    if (!lan && !writer) throw Error("Połącz XIAO przez USB.");
+    if (!live) throw Error("Wybierz film albo przykład.");
+    if ($("projection").value === "visible" && !views[0])
+      throw Error("Brak pomiaru z przodu.");
+    stamp = performance.now();
+    sent = rate = 0;
+    streaming = true;
+    msg("Transmisja do XIAO. Jeśli lampa jest wyłączona w HA, włącz ją.");
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && streaming) stop().catch((e) => msg(e.message));
+  });
+  moviePlayer = {
+    get active() {
+      return live;
+    },
+    tick,
+    color,
+    stop,
+    info,
+  };
+  if (["#film", "#galeria"].includes(location.hash)) {
+    $("filmPanel").open = true;
+    $("filmPanel").parentNode.prepend($("filmPanel"));
+    start(location.hash === "#galeria" ? "gallery" : true).catch((e) =>
+      msg(e.message),
+    );
+  }
+})();
+
+</script>
+  <script>
+"use strict";
+// ZIP bez kompresji. Zdjęcia i wideo są już skompresowane przez przeglądarkę.
+const crcTable = Uint32Array.from({ length: 256 }, (_, i) => {
+  let c = i;
+  for (let n = 0; n < 8; n++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+  return c >>> 0;
+});
+async function archive(files) {
+  const local = [],
+    central = [];
+  let offset = 0,
+    directorySize = 0;
+  function header(size, signature) {
+    const v = new DataView(new ArrayBuffer(size));
+    v.setUint32(0, signature, true);
+    return v;
+  }
+  for (const [name, blob] of files) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let crc = 0xffffffff;
+    for (const byte of bytes) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255];
+    const label = enc.encode(name);
+    const h = header(30, 0x04034b50);
+    h.setUint16(4, 20, true);
+    const date = new Date();
+    h.setUint16(
+      10,
+      (date.getHours() << 11) |
+        (date.getMinutes() << 5) |
+        (date.getSeconds() >> 1),
+      true,
+    );
+    h.setUint16(
+      12,
+      ((date.getFullYear() - 1980) << 9) |
+        ((date.getMonth() + 1) << 5) |
+        date.getDate(),
+      true,
+    );
+    h.setUint32(14, ~crc, true);
+    h.setUint32(18, bytes.length, true);
+    h.setUint32(22, bytes.length, true);
+    h.setUint16(26, label.length, true);
+    const d = header(46, 0x02014b50);
+    d.setUint16(4, 20, true);
+    new Uint8Array(d.buffer, 6, 26).set(new Uint8Array(h.buffer, 4, 26));
+    d.setUint32(42, offset, true);
+    local.push(h, label, blob);
+    central.push(d, label);
+    offset += 30 + label.length + bytes.length;
+    directorySize += 46 + label.length;
+  }
+  const end = header(22, 0x06054b50);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, directorySize, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...local, ...central, end], { type: "application/zip" });
+}
+function still(source) {
+  const c = document.createElement("canvas");
+  c.width = source.videoWidth || source.width;
+  c.height = source.videoHeight || source.height;
+  const g = c.getContext("2d");
+  g.fillStyle = "#061619";
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(source, 0, 0);
+  return new Promise((resolve, reject) =>
+    c.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(Error("Brak obrazu."))),
+      "image/jpeg",
+      0.95,
+    ),
+  );
+}
+function report(text) {
+  $("recordStatus").textContent = text;
+}
+async function capture(movie) {
+  const track = video.srcObject?.getVideoTracks()[0];
+  if (!track || track.readyState !== "live" || video.readyState < 2)
+    throw Error("Włącz kamerę i poczekaj na obraz.");
+  const now = new Date();
+  const data = {
+    ...mapData(),
+    captured: now.toISOString(),
+    view: $("side").selectedOptions[0].text,
+    panel: {
+      effect: moviePlayer?.active ? "Film" : effectNames[effect],
+      film: moviePlayer?.active ? moviePlayer.info() : null,
+      level: +$("level").value,
+      ink: $("ink").selectedOptions[0].text,
+      angle,
+      rotate: $("rotate").checked,
+      outline: $("outline").checked,
+      quality: $("quality").checked,
+      wire: $("wire").checked,
+    },
+    camera: { width: video.videoWidth, height: video.videoHeight },
+    note: "Ustawienia dotyczą podglądu w panelu. Stan XIAO może być inny.",
+    samples: [],
+  };
+  const files = [],
+    start = performance.now();
+  async function sample() {
+    const at = performance.now();
+    const prefix = String(data.samples.length + 1).padStart(2, "0");
+    const [photo, preview] = await Promise.all([still(video), still(canvas)]);
+    data.samples.push({
+      prefix,
+      ms: Math.round(at - start),
+      panelMs: Math.round(at - started),
+      angle,
+      active: moviePlayer?.active
+        ? "Film"
+        : effectNames[currentEffect(effect, (at - started) / 1000)],
+    });
+    files.push(
+      [prefix + "-kamera.jpg", photo],
+      [prefix + "-model.jpg", preview],
+    );
+  }
+  if (movie) {
+    if (!window.MediaRecorder)
+      throw Error("Ta przeglądarka nie obsługuje nagrywania. Użyj zdjęcia.");
+    const mimeType = ["video/webm;codecs=vp8", "video/webm", "video/mp4"].find(
+      (type) => MediaRecorder.isTypeSupported(type),
+    );
+    if (!mimeType) throw Error("Brak obsługi WebM lub MP4. Użyj zdjęcia.");
+    const seconds = +$("duration").value;
+    const rec = new MediaRecorder(new MediaStream([track]), {
+      mimeType,
+      videoBitsPerSecond: 3500000,
+    });
+    const chunks = [];
+    const done = new Promise((resolve, reject) => {
+      rec.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data);
+      };
+      rec.onerror = () => reject(Error("Nie udało się nagrać filmu."));
+      rec.onstop = resolve;
+    });
+    let pending = Promise.resolve(),
+      failure = null;
+    const take = () => {
+      pending = pending.then(sample).catch((e) => {
+        failure = e;
+      });
+    };
+    rec.start(500);
+    report("Trwa nagrywanie. Pozostało " + seconds + " s.");
+    take();
+    const interval = setInterval(() => {
+      const left = Math.max(
+        0,
+        seconds - Math.floor((performance.now() - start) / 1000),
+      );
+      report("Trwa nagrywanie. Pozostało " + left + " s.");
+    }, 500);
+    const frames = setInterval(take, 4000);
+    const stop = setTimeout(() => {
+      if (rec.state === "recording") rec.stop();
+    }, seconds * 1000);
+    try {
+      await done;
+    } finally {
+      clearInterval(frames);
+      clearInterval(interval);
+      clearTimeout(stop);
+    }
+    await pending;
+    if (failure) throw failure;
+    if (!chunks.length) throw Error("Nagranie jest puste.");
+    files.push([
+      mimeType.includes("mp4") ? "film.mp4" : "film.webm",
+      new Blob(chunks, { type: mimeType }),
+    ]);
+  } else await sample();
+  report("Pakuję materiały…");
+  files.push(["choinka.json", new Blob([JSON.stringify(data, null, 2)])]);
+  const zip = await archive(files);
+  const a = $("saveCapture");
+  if (a.hasAttribute("href")) URL.revokeObjectURL(a.href);
+  a.hidden = false;
+  a.download =
+    "choinka-" +
+    (movie ? "film-" : "foto-") +
+    data.captured.slice(0, 19).replaceAll(":", "-") +
+    ".zip";
+  a.href = URL.createObjectURL(zip);
+  a.click();
+
+  report("Gotowe. Plik ZIP jest w pobranych.");
+}
+for (const id of ["photo", "movie"])
+  action(id, async () => {
+    try {
+      await capture(id === "movie");
+    } catch (e) {
+      report(e.message);
+      throw e;
+    }
+  });
+
+</script>
+</html>

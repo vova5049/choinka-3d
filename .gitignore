@@ -1,0 +1,7 @@
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+*.bin
+main/panel.gz
+__pycache__/

@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>Choinka 3D</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #061619;
+      color: #e3f3eb;
+      font: 15px/1.5 system-ui;
+    }
+    main {
+      max-width: 1180px;
+      margin: auto;
+      padding: 3vw;
+      display: grid;
+      grid-template-columns: 1fr 375px;
+      gap: 26px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      grid-column: 1/-1;
+    }
+    small,
+    output {
+      color: #92dec4;
+    }
+    small {
+      letter-spacing: 0.18em;
+      font: 12px monospace;
+    }
+    h1 {
+      font: normal 38px Georgia;
+      margin: 4px 0;
+    }
+    article,
+    details {
+      border: 1px solid #264440;
+      border-radius: 18px;
+      background: #0d2224;
+      padding: 18px;
+      margin-bottom: 12px;
+    }
+    article {
+      background: radial-gradient(ellipse at 50% 62%, #143a3b, transparent 70%);
+      align-self: start;
+      position: sticky;
+      top: 15px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      background: #173638;
+      color: inherit;
+      border: 1px solid #396260;
+      border-radius: 9px;
+      padding: 8px 11px;
+      max-width: 100%;
+      margin: 4px 0;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover,
+    button.sel {
+      border-color: #8de2b6;
+      color: #aff2ce;
+    }
+    button.primary {
+      background: #acecc3;
+      color: #0a2522;
+      font-weight: 650;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    label {
+      display: block;
+      margin: 10px 0;
+      color: #b1cec7;
+    }
+    input[type="number"] {
+      width: 88px;
+    }
+    input[type="range"] {
+      accent-color: #91dfbc;
+      vertical-align: middle;
+    }
+    p {
+      color: #adcbc6;
+      margin: 10px 0;
+    }
+    canvas {
+      width: 100%;
+      height: min(61vh, 670px);
+      touch-action: none;
+      cursor: grab;
+    }
+    #showcase,
+    #tones {
+      border-block: 1px solid #264440;
+      padding: 10px 0;
+      margin: 12px 0;
+    }
+    #filmPanel label:has(input[type="range"]) {
+      display: grid;
+      grid-template-columns: 102px 1fr 48px;
+      align-items: center;
+      gap: 4px;
+    }
+    #filmPanel input[type="range"] {
+      width: 100%;
+      min-width: 0;
+      padding: 0;
+    }
+    #filmPanel label span {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    #favScene {
+      color: #ffd27a;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+    #tiles {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      max-height: 208px;
+      overflow: auto;
+      margin: 8px 0;
+    }
+    #tiles button {
+      padding: 2px;
+      margin: 0;
+      background: #051316;
+      min-width: 0;
+      font: 11px monospace;
+    }
+    #tiles canvas {
+      display: block;
+      cursor: pointer;
+      height: auto;
+      touch-action: pan-y;
+    }
+    #tiles .sel {
+      border: 2px solid #acecc3;
+      background: #224548;
+    }
+    #filmCanvas {
+      width: min(100%, 240px);
+      height: auto;
+      display: block;
+      margin: auto;
+      cursor: default;
+      border-radius: 12px;
+      background: black;
+    }
+    #filmPanel video {
+      cursor: default;
+      max-height: 160px;
+    }
+    video {
+      width: 100%;
+      cursor: crosshair;
+    }
+    video:not([src]) {
+      display: none;
+    }
+    output {
+      display: block;
+      min-height: 24px;
+    }
+    b {
+      color: #f4cd94;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    #fx {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    @media (max-width: 850px) {
+      main {
+        display: block;
+      }
+      article {
+        position: static;
+      }
+      canvas {
+        height: 45vh;
+      }
+      h1 {
+        font-size: 29px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div>
+        <small>ESP32-C6 / WS2812</small>
+        <h1>Choinka 3D</h1>
+      </div>
+      <button id="usb" class="primary">Połącz USB</button>
+    </header>
+    <article>
+      <div class="row">
+        <small id="source"></small><button id="front">Widok z przodu</button>
+      </div>
+      <canvas id="tree"></canvas>
+      <div class="row">
+        <label><input id="rotate" type="checkbox" checked /> Obrót</label
+        ><label><input id="wire" type="checkbox" /> Taśma</label
+        ><label><input id="quality" type="checkbox" /> Pokaż braki</label>
+      </div>
+      <label hidden id="outlineControl"
+        ><input id="outline" type="checkbox" checked /> Linie pomocnicze · tylko
+        w podglądzie</label
+      >
+      <p id="textInfo" hidden></p>
+      <div id="stats"></div>
+      <p id="legend" hidden>
+        Miętowy — dwie osie poziome. Żółty — jedna. Czerwony — brak pomiaru.
+      </p>
+      <output id="msg" aria-live="polite"
+        >Obróć model myszą. Do połączenia użyj Chrome lub Edge na
+        komputerze.</output
+      >
+    </article>
+    <section>
+      <details open>
+        <summary>1　Taśma i efekty</summary>
+        <div class="row">
+          <label
+            >Liczba LED
+            <input type="number" min="1" max="720" id="num" value="667"
+          /></label>
+          <label
+            >Zwoje <input type="number" min="1" max="40" id="turns" value="6"
+          /></label>
+        </div>
+        <p id="powerInfo">Limit szacunkowy 1 A. Wybierz tryb w sekcji 3.</p>
+        <div id="fx"></div>
+        <p id="motion" hidden></p>
+        <label
+          >Napis <input id="caption" value="WESOŁYCH ŚWIĄT" maxlength="32"
+        /></label>
+        <div id="captionOptions" hidden>
+          <label
+            >Ruch napisu
+            <select id="smooth">
+              <option>Skokowy</option>
+              <option>Płynny</option>
+              <option selected>Płynny z korektą położenia</option>
+            </select>
+          </label>
+          <label
+            ><input id="autoWidth" type="checkbox" checked /> Auto · szerokość i
+            okno</label
+          >
+          <label
+            >Szerokość litery · <strong id="widthRead">5 × 5</strong><br />
+            <input
+              id="letterWidth"
+              type="range"
+              min="5"
+              max="10"
+              value="5"
+              step="1"
+              style="width: 95%"
+            />
+          </label>
+          <label
+            ><input id="autoRate" type="checkbox" checked /> Auto · tempo</label
+          >
+          <label
+            >Prędkość napisu · <strong id="rateLabel">5,6 kol./s</strong><br />
+            <input
+              id="rate"
+              type="range"
+              min="6"
+              max="45"
+              value="33"
+              step="1"
+              style="width: 95%"
+          /></label>
+          <label
+            >Odstęp w kolumnach <strong id="gapRead">1</strong><br />
+            <input type="range" min="0" max="6" step="1" value="1" id="gap"
+          /></label>
+          <label
+            >Kolor napisu
+            <select id="ink">
+              <option>Złoty</option>
+              <option>Biały</option>
+              <option>Kolorowe litery</option>
+              <option selected>Płynna tęcza</option>
+              <option>Czerwień i zieleń</option>
+            </select></label
+          >
+        </div>
+        <label
+          >Jasność <input type="range" id="level" min="1" max="255" value="110"
+        /></label>
+        <label
+          ><input id="frontOnly" type="checkbox" /> Światło tylko z przodu ·
+          jaśniej przy tym samym prądzie</label
+        >
+        <button id="upload" class="primary">Zapisz mapę i napis w XIAO</button>
+        <button id="play">Włącz efekt</button> <button id="off">Wyłącz</button>
+        <p>Zacznij od modelu spirali. Po skanie zapisz mapę ponownie.</p>
+      </details>
+      <details id="filmPanel">
+        <summary>Film i animacja z komputera</summary>
+        <div id="showcase">
+          <div class="row">
+            <small>GALERIA · 150</small><span id="amount"></span>
+          </div>
+          <div class="row">
+            <select id="category" aria-label="Kategoria">
+              <option value="">Wszystkie</option>
+              <option value="fav">★ Ulubione</option>
+            </select>
+            <select id="variant" aria-label="Styl">
+              <option value="">Każdy styl</option>
+            </select>
+          </div>
+          <details style="padding: 8px 10px; margin: 6px 0">
+            <summary>Miniatury</summary>
+            <div id="tiles"></div>
+          </details>
+          <select id="scene" aria-label="Animacja" style="width: 100%"></select>
+          <div class="row">
+            <button id="prevScene" aria-label="Poprzednia animacja">◀</button>
+            <button id="runScene" class="primary">Odtwórz</button>
+            <button id="nextScene" aria-label="Następna animacja">▶</button>
+            <button
+              id="favScene"
+              aria-label="Ulubione"
+              title="Dodaj lub usuń z ulubionych"
+            >
+              ☆
+            </button>
+          </div>
+          <label><input id="cycleScene" type="checkbox" /> Pokaz co 8 s</label>
+          <label
+            >Tempo
+            <input
+              id="sceneSpeed"
+              type="range"
+              min="25"
+              max="200"
+              value="100"
+              step="5" />
+            <span></span
+          ></label>
+          <p id="saveWarning" hidden>
+            Przeglądarka blokuje zapis. Ulubione zostaną tylko do zamknięcia
+            strony.
+          </p>
+        </div>
+        <canvas id="filmCanvas" width="128" height="128"></canvas>
+        <output id="filmStatus"></output>
+        <button class="primary" id="stream">Wyślij przez USB</button>
+        <button id="endFilm">Zakończ film</button>
+        <div id="tones">
+          <label
+            >Obraz na LED
+            <select id="tone">
+              <option value="soft">Miękkie światło</option>
+              <option value="vivid">Wyraźny kształt</option>
+              <option value="dark">Ciemny film</option>
+              <option value="raw">Liniowo</option>
+              <option value="manual">Własne</option>
+            </select>
+          </label>
+          <label
+            >Gamma
+            <input
+              id="gamma"
+              type="range"
+              min="40"
+              max="240"
+              value="100"
+              step="5" />
+            <span></span
+          ></label>
+          <label
+            >Kompresja
+            <input id="compress" type="range" min="0" max="100" value="25" />
+            <span></span
+          ></label>
+          <label
+            >Próg czerni
+            <input id="black" type="range" min="0" max="50" value="4" />
+            <span></span
+          ></label>
+          <label
+            >Rozmiar
+            <input id="zoomFilm" type="range" min="50" max="180" value="100" />
+            <span></span
+          ></label>
+          <label
+            >Pion
+            <input id="yFilm" type="range" min="-40" max="40" value="0" />
+            <span></span
+          ></label>
+          <button id="resetFilm">Przywróć ustawienia</button>
+        </div>
+        <p>Własny film lub przykłady</p>
+        <input id="filmFile" type="file" accept="video/*" />
+        <video id="filmSource" playsinline muted loop controls></video>
+        <button id="demoFilm">Przykład</button>
+        <button id="showFilm">Podgląd filmu</button>
+        <label
+          >Rzut
+          <select id="projection">
+            <option value="xy">Z przodu</option>
+            <option value="wrap">Wokół pnia 360°</option>
+            <option value="visible">Tylko diody ze skanu przodu</option>
+          </select></label
+        >
+        <label
+          >Kadr
+          <select id="fit">
+            <option value="cover">Wypełnij</option>
+            <option value="contain">Cały obraz</option>
+            <option value="stretch">Rozciągnij</option>
+          </select></label
+        >
+        <p>
+          Włącz XIAO i pozostaw kartę aktywną. Film działa bez dźwięku. Po
+          zakończeniu wraca poprzedni efekt.
+        </p>
+      </details>
+      <details open>
+        <summary>2　Pomiar kamerą</summary>
+        <p>
+          Ustaw nieruchomo laptop lub telefon na wysokości środka choinki. Zmieść
+          całą taśmę w kadrze. Zgaś światło. Kliknij Mapuj i odejdź od choinki.
+          Pomiar 600 diod trwa kilka minut. Nie zasłaniaj kadru.
+        </p>
+        <button id="camera">Włącz kamerę</button>
+        <video id="video" muted playsinline></video>
+        <div>
+          <select id="side">
+            <option>Przód</option>
+            <option>Prawa strona</option>
+            <option>Tył</option>
+            <option>Lewa strona</option>
+          </select>
+          <button id="scan" class="primary">Mapuj</button>
+        </div>
+        <p id="counts"></p>
+        <details id="capturePanel">
+          <summary>Zdjęcie i film z kamery</summary>
+          <p>
+            Włącz kamerę i wybierz stronę. Ustaw efekt na XIAO. Sprawdź, czy
+            kadr nie zawiera prywatnych informacji.
+          </p>
+          <button id="photo">Zdjęcie do ZIP</button>
+          <label
+            >Długość filmu
+            <select id="duration">
+              <option value="8">8 s</option>
+              <option value="24" selected>24 s · trzy bryły</option>
+            </select></label
+          >
+          <button id="movie">Nagraj film do ZIP</button>
+          <a id="saveCapture" hidden style="color: #aff2ce" download
+            >Pobierz ostatni ZIP</a
+          >
+          <output id="recordStatus" aria-live="polite"></output>
+          <p>
+            ZIP zawiera obraz z kamery, podgląd, mapę i ustawienia panelu, w tym
+            napis. Bez dźwięku. Plik zostaje na tym komputerze.
+          </p>
+        </details>
+        <p>
+          Jedno ujęcie z przodu wystarcza. Boki i tył są wtedy obliczone
+          z owinięcia taśmy. Aby je zmierzyć, okrąż choinkę w prawo co 90°
+          i kliknij Mapuj w każdym miejscu. Panel sam wybiera następną stronę.
+        </p>
+        <label
+          >Korekta LED nr <input id="idx" type="number" value="1" min="1" />
+          <button id="locate">Wskaż LED</button></label
+        >
+        <p>Kliknij pozycję diody na obrazie kamery. Numer wzrośnie o 1.</p>
+        <button id="clear">Usuń ujęcie</button>
+        <button id="download">Zapisz JSON</button>
+        <label
+          >Wczytaj pomiary <input id="file" type="file" accept=".json"
+        /></label>
+      </details>
+      <details>
+        <summary>3　Wi-Fi, zasilanie i aktualizacja</summary>
+        <p>
+          Puste pola zachowują poprzednie dane. Pierwszą konfigurację wykonaj
+          przez USB. Błędne dane Wi-Fi poprawisz również przez USB.
+        </p>
+        <label>Sieć Wi-Fi 2,4 GHz <input id="ssid" autocomplete="off" /></label>
+        <label
+          >Hasło Wi-Fi
+          <input type="password" id="wifi" autocomplete="new-password"
+        /></label>
+        <label
+          >Nowe hasło panelu, tylko przez USB
+          <input type="password" id="panelPass" autocomplete="new-password"
+        /></label>
+        <details>
+          <summary>Home Assistant przez MQTT, opcjonalnie</summary>
+          <label
+            >Adres brokera
+            <input id="broker" placeholder="mqtt://192.168.1.10:1883"
+          /></label>
+          <label>Użytkownik <input id="mqttUser" autocomplete="off" /></label>
+          <label
+            >Hasło MQTT
+            <input type="password" id="pass" autocomplete="new-password"
+          /></label>
+          <label
+            >Identyfikator, puste = automatyczny
+            <input id="deviceId" placeholder="choinka_a1b2c3"
+          /></label>
+          <label
+            >Certyfikat CA dla mqtts://
+            <input id="brokerCa" type="file" accept=".pem,.crt"
+          /></label>
+          <p>Adres mqtt:// nie szyfruje hasła. Używaj go tylko w swojej sieci.</p>
+        </details>
+        <button id="net">Zapisz i uruchom ponownie</button>
+        <button id="status">Sprawdź połączenie</button>
+        <output id="report"></output>
+        <hr />
+        <p>
+          Użyj osobnego zasilacza 5 V z ograniczeniem prądowym. Nie podłączaj 10
+          m taśmy do pinu 5 V płytki. Auto szacuje prąd średni. Rezerwuje 200 mA
+          dla XIAO i 1 mA na każdą diodę z pola liczby LED. Reszta zostaje na światło. Po
+          restarcie Auto włącza Pierścienie. Szczyty mogą przekraczać 1 A.
+        </p>
+        <button id="autoBudget">Auto 1 A · WS2812B</button>
+        <p>
+          Tryb z pomiarem. Zmierz pobór obu wygaszonych taśm i dodaj zapas.
+          Wartość 0 blokuje świecenie. Płytka ma rezerwę 420 mA.
+        </p>
+        <label
+          >Taśmy w spoczynku (mA)
+          <input id="idle" type="number" min="0" max="1000" step="1"
+        /></label>
+        <button id="saveIdle">Zapisz pomiar</button>
+        <div id="otaBox" hidden>
+          <hr />
+          <label
+            >Aktualizacja-C6.bin <input id="otaFile" type="file" accept=".bin"
+          /></label>
+          <button id="ota">Wgraj firmware</button>
+          <button id="restart">Uruchom ponownie</button>
+          <output id="otaResult"></output>
+        </div>
+      </details>
+    </section>
+  </main>
+  <script src="geometry.js"></script>
+  <script src="letters.js"></script>
+  <script src="scan.js"></script>
+  <script src="cert.js"></script>
+  <script src="objects.js"></script>
+  <script src="motifs.js"></script>
+    <script src="spatial.js"></script>
+  <script src="app.js"></script>
+  <script src="gallery.js"></script>
+  <script src="movie.js"></script>
+  <script src="capture.js"></script>
+</html>
