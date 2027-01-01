@@ -22,8 +22,8 @@ with sync_playwright() as p:
         f[0]['buffer']=json.dumps({**d,'gain':v}).encode();g.set_input_files('#file',f);g.wait_for_timeout(300);return g.evaluate('mapData().gain')
     assert put(strong)==strong
     g.evaluate("()=>{sent.length=0;const b=document.querySelector('#upload');b.disabled=false;b.click()}");g.wait_for_function("sent.length>3")
-    out=g.evaluate('sent.map(s=>s.split(" ")[0])');assert out==['MAP7','GAIN','STATUS','LIGHT'],out
-    assert g.evaluate('sent[1]')=='GAIN '+'40'*(n-1)+'ff'
+    out=g.evaluate('sent.map(s=>s.split(" ")[0])');assert out==['MAP7','STATUS','GAIN','LIGHT'],out
+    assert g.evaluate('sent[2]')=='GAIN '+'40'*(n-1)+'ff'
     for bad in (None,[64]*(n-1),[0]*n,[300]*n,'x'):assert put(bad)is None and ('gain' in g.inner_text('#msg'))==(bad is not None)
     put(strong);g.evaluate("()=>{const b=document.querySelector('#clear');b.disabled=false;b.click()}");g.wait_for_timeout(200);assert g.evaluate('gain')is None
     assert not errors,errors;b.close()

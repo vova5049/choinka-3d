@@ -151,7 +151,8 @@ Sprawdź połączenie | Перевірити з’єднання | Check connect
 Użyj osobnego zasilacza 5 V z ograniczeniem prądowym. | Використовуйте окремий блок живлення 5 В з обмеженням струму. | Use a separate 5 V power supply with current limiting.
 Nie zasilaj taśmy z płytki ani z USB. | Не живіть стрічку від плати чи USB. | Do not power the strip from the board or from USB.
 Auto szacuje prąd średni. | Авто оцінює середній струм. | Auto estimates the average current.
-Rezerwuje 200 mA dla XIAO i 1 mA na każdą diodę z pola liczby LED, także świecącą. | Резервує 200 мА для XIAO і 1 мА на кожен діод із поля кількості LED, зокрема ввімкнений. | It reserves 200 mA for the XIAO and 1 mA for every LED in the number field, lit or dark.
+Rezerwuje 200 mA dla XIAO i 1 mA na każdą diodę, także świecącą. | Резервує 200 мА для XIAO і 1 мА на кожен діод, зокрема ввімкнений. | It reserves 200 mA for the XIAO and 1 mA for every LED, lit or dark.
+Liczbę diod bierze z pola LED albo z zapisanej mapy, zależnie od tego, która jest większa. | Кількість діодів бере з поля LED або зі збереженої карти, залежно від того, яка більша. | It takes the number of LEDs from the LED field or from the saved map, whichever is larger.
 Reszta zostaje na światło. | Решта залишається на світло. | The rest is for light.
 Po restarcie Auto włącza Pierścienie. | Після перезапуску Авто вмикає «Кільця». | After a restart, Auto starts Rings.
 Szczyty mogą przekraczać 1 A. | Піки можуть перевищувати 1 А. | Peaks can exceed 1 A.

@@ -352,8 +352,8 @@ action("upload", async () => {
         ...chars.flat(),
       ]),
   );
+  await send("STATUS"); // dłuższa mapa zmienia limit prądu, także gdy GAIN się nie uda
   if (gain) await send("GAIN " + hex(gain));
-  await send("STATUS"); // dłuższa mapa zmienia limit prądu
   await play();
   msg("Mapa i napis zapisane. Efekt działa na XIAO.");
 });
