@@ -1,5 +1,7 @@
 # Jak działa Choinka 3D
 
+[English](how-it-works.md) · [Українська](how-it-works.uk.md) · **Polski**
+
 Ten dokument tłumaczy cały projekt od pomysłu do szczegółów. Pierwsze trzy rozdziały wystarczą, aby zrozumieć całość. Dalsze opisują algorytmy i miejsca w kodzie.
 
 ## 1. Pomysł w minutę
@@ -32,7 +34,7 @@ flowchart LR
 | Narzędzia | Łączenie dwóch pomiarów, przygotowanie kształtów | `tools/` (Python) |
 | Testy | Sprawdzenie bez sprzętu | `tests/` |
 
-Panel to jeden plik `Choinka.html`. Skrypt `pack.py` wkleja do niego cały kod z `web/`. Ten sam plik działa z dysku przez USB, a po spakowaniu do około 48 kB leży też w płytce i otwiera się przez Wi-Fi.
+Panel to jeden plik `Choinka.html`. Skrypt `pack.py` wkleja do niego cały kod z `web/`. Ten sam plik działa z dysku przez USB, a po spakowaniu do około 64 kB leży też w płytce i otwiera się przez Wi-Fi.
 
 ## 3. Droga od diody do obrazu
 
@@ -66,7 +68,7 @@ Kod: `web/scan.js`.
 | Grupy | Zapala po 16 diod | Grupy niewidoczne pomija i oszczędza czas |
 | Pojedynczo | W widocznych grupach zapala każdą diodę osobno | Dokładny pomiar |
 
-**Szukanie punktu (`spots`).** Program odejmuje obraz ciemny od jasnego. Potem dla każdego piksela liczy różnicę: średnia z małego kwadratu 3 × 3 minus średnia z dużego otoczenia. Ostry punkt daje dużą wartość. Szeroka poświata daje małą, bo jest jasna w obu kwadratach. Średnie liczy *obraz całkowy* (tablica sum), więc duży kwadrat kosztuje tyle samo co mały. Położenie to środek ciężkości tej różnicy w okolicy punktu. Liczą się tylko piksele powyżej 40% szczytu. Wynik bywa dokładniejszy niż jeden piksel. Dla każdej diody zostają najwyżej cztery kandydaci.
+**Szukanie punktu (`spots`).** Program odejmuje obraz ciemny od jasnego. Potem dla każdego piksela liczy różnicę: średnia z małego kwadratu 3 × 3 minus średnia z dużego otoczenia. Ostry punkt daje dużą wartość. Szeroka poświata daje małą, bo jest jasna w obu kwadratach. Średnie liczy *obraz całkowy* (tablica sum), więc duży kwadrat kosztuje tyle samo co mały. Położenie to środek ciężkości tej różnicy w okolicy punktu. Liczą się tylko piksele powyżej 40% szczytu. Wynik bywa dokładniejszy niż jeden piksel. Dla każdej diody zostaje najwyżej czterech kandydatów.
 
 **Wybór prawdziwej diody (`trace`).** Który z czterech kandydatów to dioda, a który odbicie? Pomaga fizyka: sąsiednie diody łączy taśma, więc nie mogą leżeć dalej od siebie, niż pozwala jej długość. Program szuka *najcięższego ciągu* punktów, który spełnia ten warunek. To programowanie dynamiczne: dla każdego punktu pamięta najlepszą drogę, która do niego prowadzi. Na końcu odrzuca krótkie i ciemne odcinki oraz takie, które nagle zmieniają wysokość.
 
@@ -129,14 +131,16 @@ Kod: `main/budget.h` i koniec funkcji `frame_pixel`.
 **Limit prądu.** 600 białych diod na pełnej mocy pobrałoby ponad 30 A. Tryb **Auto 1 A** dzieli budżet tak:
 
 ```
-1000 mA − 200 mA na płytkę − 1 mA na każdą diodę w spoczynku = 200 mA na światło (600 diod)
+1000 mA − 200 mA na płytkę − 1 mA na każdą diodę = 200 mA na światło (600 diod)
 ```
 
 Program sumuje jasność wszystkich diod w klatce. Gdy suma jest za duża, przyciemnia całą klatkę w tej samej proporcji. Obraz zachowuje kontrast. Resztę z dzielenia przenosi na kolejne diody, aby słabe światło nie znikło przez zaokrąglenie.
 
+Liczbę diod zapisuje przycisk Auto 1 A. Mapa z większą liczbą diod sama obniża limit.
+
 To obliczenie, nie pomiar. Bezpiecznik jest nadal potrzebny.
 
-**Wzmocnienie diod.** Gałęzie zasłaniają część taśmy. Pole `gain` w pliku mapy daje takim diodom więcej światła, a limit działa dopiero po nim. Łączny prąd nie przekracza więc tego samego limitu, a światło inaczej się dzieli. Wzmocnienie dotyczy tylko obrazów, od Serca do Deszczu.
+**Wzmocnienie diod.** Gałęzie zasłaniają część taśmy. Pole `gain` w pliku mapy daje takim diodom więcej światła, a limit działa dopiero po nim. Szacowany prąd średni zostaje więc w tym samym limicie, a światło inaczej się dzieli. Prawdziwy prąd i chwilowe szczyty mogą przekraczać 1 A. Wzmocnienie dotyczy tylko obrazów, od Serca do Deszczu.
 
 **Sam przód.** Przełącznik gasi tył choinki. Cały budżet dostają diody do 120° od kierunku widza.
 
@@ -188,6 +192,7 @@ Układ ma 4 MB: dwa miejsca na program po około 2 MB i 16 kB na ustawienia (NVS
 | `tests/budget.c` | Limit mocy przy każdej liczbie diod |
 | `tests/spatial.*`, `tests/aa.*` | Program płytki i podgląd liczą te same kolory |
 | `tests/browser.py`, `gallery.py`, `mapa3d.py`, `capture.py` | Panel w prawdziwej przeglądarce |
+| `tests/jezyki.py` | Każdy tekst panelu ma tłumaczenie ukraińskie i angielskie |
 | `tests/lan.py` | Panel wysyła dobre polecenia do atrapy płytki |
 
 `./check.sh` uruchamia wszystkie oprócz `tests/lan.py`. Ten wymaga wcześniejszego `./build.sh`.
@@ -197,7 +202,8 @@ Układ ma 4 MB: dwa miejsca na program po około 2 MB i 16 kB na ustawienia (NVS
 - Kształt składa się tylko z tylu poziomych linii, ile zwojów widać z przodu. Sześć zwojów pokaże serce, ale nie drobne szczegóły. Gęstsze owinięcie pomaga najbardziej.
 - Obrazy wyglądają najlepiej z miejsca, na które obrócono mapę. W symulacji 10° w bok zmienia mało, a 35° psuje już wyraźnie.
 - Panel nie mierzy sam wzmocnienia diod. Trzeba je wpisać do pliku mapy.
-- Napis nie ma polskich znaków.
+- Napis nie ma polskich znaków. Ma litery łacińskie bez ogonków i ukraińską cyrylicę.
+- Nazwy efektów w Home Assistant są po polsku.
 - Program nie mierzy prądu.
 
 ## 15. Gdzie zacząć zmiany
@@ -208,4 +214,5 @@ Układ ma 4 MB: dwa miejsca na program po około 2 MB i 16 kB na ustawienia (NVS
 | zmienić kształt obrazu | `web/gallery.js`, potem `python3 tools/motifs.py` |
 | zmienić rozmiar lub ruch obrazu | tabela `moves` w `main/spatial.h` i `motifMoves` w `web/spatial.js` |
 | zmienić limit prądu | stałe na początku `main/budget.h` |
+| poprawić tłumaczenie lub dodać język | `web/lang.js` |
 | dodać polecenie | funkcja `command` w `main/tree.c` |

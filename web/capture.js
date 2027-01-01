@@ -84,12 +84,12 @@ async function capture(movie) {
   const data = {
     ...mapData(),
     captured: now.toISOString(),
-    view: $("side").selectedOptions[0].text,
+    view: plain($("side").selectedOptions[0]),
     panel: {
       effect: moviePlayer?.active ? "Film" : effectNames[effect],
       film: moviePlayer?.active ? moviePlayer.info() : null,
       level: +$("level").value,
-      ink: $("ink").selectedOptions[0].text,
+      ink: plain($("ink").selectedOptions[0]),
       angle,
       rotate: $("rotate").checked,
       outline: $("outline").checked,

@@ -4,7 +4,7 @@ import gzip
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(args=['--no-sandbox'])
-    p=browser.new_page()
+    p=browser.new_page(locale="pl-PL")
     p.set_default_timeout(25000)
     p.on('dialog',lambda dialog:dialog.accept())
     errors=[]
@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     p.wait_for_function('document.querySelector("#report").textContent.includes("ota_0")')
     p.click('#upload')
     p.wait_for_function('!busy')
-    assert sent[-2].startswith(b'MAP7 ') and sent[-1]==b'LIGHT 1 110 0'
+    assert sent[-3].startswith(b'MAP7 ') and sent[-2]==b'STATUS' and sent[-1]==b'LIGHT 1 110 0'
     p.click('summary:has-text("3　Wi-Fi")')
     p.click('#autoBudget')
     p.wait_for_function('!busy')

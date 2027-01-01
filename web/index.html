@@ -223,7 +223,14 @@
         <small>ESP32-C6 / WS2812</small>
         <h1>Choinka 3D</h1>
       </div>
-      <button id="usb" class="primary">Połącz USB</button>
+      <div class="row">
+        <select id="language" aria-label="Język / Мова / Language">
+          <option value="pl">Polski</option>
+          <option value="uk">Українська</option>
+          <option value="en">English</option>
+        </select>
+        <button id="usb" class="primary">Połącz USB</button>
+      </div>
     </header>
     <article>
       <div class="row">
@@ -517,7 +524,7 @@
       <details>
         <summary>3　Wi-Fi, zasilanie i aktualizacja</summary>
         <p>
-          Puste pola zachowują poprzednie dane. Pierwszą konfigurację wykonaj
+          Puste pola zachowują poprzednie dane. Wyjątek: gdy wpisujesz adres brokera, podaj też użytkownika, hasło i identyfikator. Pierwszą konfigurację wykonaj
           przez USB. Błędne dane Wi-Fi poprawisz również przez USB.
         </p>
         <label>Sieć Wi-Fi 2,4 GHz <input id="ssid" autocomplete="off" /></label>
@@ -555,18 +562,17 @@
         <output id="report"></output>
         <hr />
         <p>
-          Użyj osobnego zasilacza 5 V z ograniczeniem prądowym. Nie podłączaj 10
-          m taśmy do pinu 5 V płytki. Auto szacuje prąd średni. Rezerwuje 200 mA
-          dla XIAO i 1 mA na każdą diodę z pola liczby LED. Reszta zostaje na światło. Po
+          Użyj osobnego zasilacza 5 V z ograniczeniem prądowym. Nie zasilaj taśmy z płytki ani z USB. Auto szacuje prąd średni. Rezerwuje 200 mA
+          dla XIAO i 1 mA na każdą diodę z pola liczby LED, także świecącą. Reszta zostaje na światło. Po
           restarcie Auto włącza Pierścienie. Szczyty mogą przekraczać 1 A.
         </p>
         <button id="autoBudget">Auto 1 A · WS2812B</button>
         <p>
-          Tryb z pomiarem. Zmierz pobór obu wygaszonych taśm i dodaj zapas.
+          Tryb z pomiarem. Zmierz łączny pobór wszystkich podłączonych taśm, gdy są wygaszone, i dodaj zapas.
           Wartość 0 blokuje świecenie. Płytka ma rezerwę 420 mA.
         </p>
         <label
-          >Taśmy w spoczynku (mA)
+          >Wszystkie taśmy w spoczynku (mA)
           <input id="idle" type="number" min="0" max="1000" step="1"
         /></label>
         <button id="saveIdle">Zapisz pomiar</button>
@@ -582,6 +588,7 @@
       </details>
     </section>
   </main>
+  <script src="lang.js"></script>
   <script src="geometry.js"></script>
   <script src="letters.js"></script>
   <script src="scan.js"></script>

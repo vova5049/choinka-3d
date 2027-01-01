@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(args=['--no-sandbox'])
-    p = browser.new_page()
+    p = browser.new_page(locale="pl-PL")
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.set_default_timeout(10000)

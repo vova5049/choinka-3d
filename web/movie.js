@@ -49,15 +49,15 @@
       const id = Number(option.value);
       const button = document.createElement("button"),
         canvas = document.createElement("canvas");
-      button.title = option.text;
-      button.setAttribute("aria-label", option.text);
+      button.title = plain(option);
+      button.setAttribute("aria-label", plain(option));
       canvas.width = canvas.height = 96;
       const ctx = canvas.getContext("2d");
       ctx.scale(0.75, 0.75);
       gallery.render(ctx, id, 1.3);
       button.append(
         canvas,
-        (favorites.has(id) ? "★ " : "") + option.text.slice(0, 3),
+        (favorites.has(id) ? "★ " : "") + plain(option).slice(0, 3),
       );
       button.onclick = () => {
         select.value = option.value;
@@ -249,8 +249,8 @@
       g.fillStyle = "#fff";
       g.textAlign = "center";
       g.font = "bold 14px sans-serif";
-      g.fillText("WESOŁYCH", 0, -7);
-      g.fillText("ŚWIĄT", 0, 10);
+      g.fillText(translate("WESOŁYCH"), 0, -7);
+      g.fillText(translate("ŚWIĄT"), 0, 10);
     }
     g.restore();
   }
@@ -376,7 +376,7 @@
       ? (lan ? "Wi-Fi · " : "USB · ") + rate + " kl./s"
       : "Podgląd";
     const text = label + " · " + state + " · " + n + " LED";
-    if (status.textContent !== text) status.textContent = text;
+    if (plain(status) !== text) status.textContent = text;
   }
   function color(i) {
     const j = i * 3,

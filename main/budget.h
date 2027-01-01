@@ -5,6 +5,9 @@ enum { TOTAL_MA=1000, BOARD_MA=420, CHANNEL_MA=20, AUTO_IDLE=65535,
        AUTO_BOARD_MA=200 };
 // Długość całej taśmy, także diod poza mapą. Każda pobiera około 1 mA w spoczynku.
 static unsigned strip_leds=MAX_LED;
+// Mapa nie może mieć więcej diod, niż zakłada limit.
+static inline unsigned strip_leds_for(unsigned saved,unsigned map) { return saved>map ? saved : map; }
+static inline bool strip_grows(unsigned n) { return n>strip_leds; }
 static inline unsigned budget_ma(unsigned idle_ma) {
   if(idle_ma==AUTO_IDLE)return TOTAL_MA-AUTO_BOARD_MA-strip_leds;
   return idle_ma && idle_ma<TOTAL_MA-BOARD_MA ? TOTAL_MA-BOARD_MA-idle_ma : 0;

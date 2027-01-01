@@ -257,7 +257,7 @@ function updateStats() {
   $("counts").textContent = views
     .map(
       (v, i) =>
-        $("side").options[i].text + " " + (v?.filter(Boolean).length || 0),
+        plain($("side").options[i]) + " " + (v?.filter(Boolean).length || 0),
     )
     .join(" · ");
   $("idx").max = n;
@@ -276,12 +276,14 @@ $("num").onchange = () => {
     $("num").value = n;
     return;
   }
+  const longer = v > n;
   n = strip = v;
   stripTyped = true;
   frontAspect = 1;
   views = [null, null, null, null];
   exact = gain = null;
   rebuild();
+  if (longer) msg("Jeśli podłączasz dłuższą taśmę, kliknij ponownie Auto 1 A, zanim ją włączysz.");
 };
 $("turns").onchange = () => {
   $("turns").value = Math.min(40, Math.max(1, +$("turns").value || 1));
@@ -351,6 +353,7 @@ action("upload", async () => {
       ]),
   );
   if (gain) await send("GAIN " + hex(gain));
+  await send("STATUS"); // dłuższa mapa zmienia limit prądu
   await play();
   msg("Mapa i napis zapisane. Efekt działa na XIAO.");
 });
@@ -441,14 +444,14 @@ action("scan", async () => {
     if (side() === 0) frontAspect = video.videoWidth / video.videoHeight;
     views[side()] = v;
     exact = gain = null;
-    const name = $("side").options[side()].text;
+    const name = plain($("side").options[side()]);
     rebuild();
     const next = views.findIndex((view) => !view);
     if (next > 0) $("side").selectedIndex = next;
     msg(
       name + ": znaleziono " + total + " z " + n + " diod. Kliknij „Zapisz mapę i napis w XIAO”. " +
         (next > 0
-          ? "Dla dokładnych boków przestaw kamerę (" + $("side").options[next].text + ") i kliknij Mapuj."
+          ? "Dla dokładnych boków przestaw kamerę (" + plain($("side").options[next]) + ") i kliknij Mapuj."
           : ""),
     );
   } finally {
@@ -588,6 +591,7 @@ $("file").onchange = async (e) => {
         ? o.letterWidth
         : 5;
     $("caption").value = String(o.caption || "").slice(0, 32);
+    $("caption").dataset.own = "1";
     $("gap").value =
       Number.isInteger(o.gap) && o.gap >= 0 && o.gap <= 6 ? o.gap : 1;
     $("gapRead").textContent = $("gap").value;
@@ -700,7 +704,7 @@ function draw(ms) {
           : effect === 32
             ? effectNames[active] + " · zmiana co 10 s. "
           : "") + effectNotes[active - 5];
-    if ($("motion").textContent !== note) $("motion").textContent = note;
+    if (plain($("motion")) !== note) $("motion").textContent = note;
   }
   const w = canvas.clientWidth,
     h = canvas.clientHeight,
@@ -795,7 +799,13 @@ function draw(ms) {
   ctx.globalAlpha = 1;
   requestAnimationFrame(draw);
 }
-choose({ "#napis": 3, "#pokaz": 10, "#bryly": 16 }[location.hash] ?? 0);
+choose({ "#napis": 3, "#pokaz": 10, "#bryly": 16, "#demo": 32 }[location.hash] ?? 0);
+if (location.hash === "#demo") {
+  $("num").value = n = 600;
+  $("turns").value = 16;
+  document.querySelectorAll("section > details").forEach((d, i) => (d.open = i === 0));
+  msg("To działające demo. Wybierz efekt, wpisz napis i obróć choinkę. Sterowanie prawdziwą taśmą wymaga XIAO.");
+}
 bitmap();
 rebuild();
 requestAnimationFrame(draw);
@@ -831,7 +841,7 @@ action("saveIdle", async () => {
     ma > 0 &&
     ma < 580 &&
     !confirm(
-      "Czy to zmierzony pobór obu taśm z zapasem, przy zasilaniu osobnym zasilaczem?",
+      "Czy to zmierzony łączny pobór wszystkich taśm z zapasem, przy zasilaniu osobnym zasilaczem?",
     )
   )
     return;

@@ -21,7 +21,9 @@ node tests/aa.js "$tmp/aa-colors"
 cc -std=c11 -Wall -Werror -fsanitize=undefined tests/movie.c -lm -o "$tmp/movie"
 "$tmp/movie"
 python3 tests/discovery.py
+python3 tests/budget.py
 python3 tests/browser.py
+python3 tests/jezyki.py
 python3 tests/gallery.py
 python3 tests/mapa3d.py
 python3 tests/capture.py

@@ -22,6 +22,7 @@
 
 static nvs_handle_t store;
 static Scene scene, next_scene;
+static unsigned map_leds; // diody w zapisanej mapie, 0 = mapa domyślna
 static Movie movie;
 static Light state = {1, 110, 0};
 static SemaphoreHandle_t lock;
@@ -190,6 +191,7 @@ static bool command(char *s, char *reply, size_t cap) {
   if(!strcmp(s,"AUTO1A") || !strncmp(s,"AUTO1A ",7)){
     int leds=s[6] ? atoi(s+7) : MAX_LED;
     if(leds<1 || leds>MAX_LED)return false;
+    leds=strip_leds_for(leds,map_leds);
     if(nvs_set_u16(store,"leds",leds)!=ESP_OK ||
        nvs_set_u16(store,"idle",AUTO_IDLE)!=ESP_OK || nvs_commit(store)!=ESP_OK)return false;
     strip_leds=leds;
@@ -303,9 +305,15 @@ static bool command(char *s, char *reply, size_t cap) {
       int code=cols==10 ? 3 : cols==6 ? 4 : cols==8 ? 5 : (cols-5)/2;
       next_scene.width = 256 + 64*code + bytes/5;
     }
+    // Dłuższa mapa obniża limit Auto jeszcze przed zapisem mapy.
+    if(strip_grows(n)){
+      if(nvs_set_u16(store,"leds",n)!=ESP_OK || nvs_commit(store)!=ESP_OK)return false;
+      strip_leds=n;
+    }
     if (!save("scene", &next_scene, sizeof next_scene))
       return false;
     scene = next_scene;
+    map_leds=scene.n;
     // Stare wzmocnienie nie pasuje do nowej mapy. Zapis w NVS ma sumę mapy, więc sam traci ważność.
     memset(gain,GAIN_ONE,sizeof gain);
     if(nvs_erase_key(store,"gain")==ESP_OK)nvs_commit(store);
@@ -465,6 +473,7 @@ void app_main(void) {
       scene.xyz[i][2]=255*(.5f+r*cosf(a))+.5f;
     }
   }
+  else map_leds=scene.n;
   memset(gain,GAIN_ONE,sizeof gain);
   static struct { uint32_t map; uint8_t gain[MAX_LED]; } kept;
   size=sizeof kept;
@@ -474,7 +483,7 @@ void app_main(void) {
   nvs_get_u8(store,"front",&front);
   uint16_t length=MAX_LED;
   if(nvs_get_u16(store,"leds",&length)==ESP_OK && length>0 && length<=MAX_LED){
-    strip_leds=length;
+    strip_leds=strip_leds_for(length,map_leds);
     leds_saved=true;
   }
   read_broker(&broker);

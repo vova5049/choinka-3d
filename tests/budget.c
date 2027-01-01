@@ -49,4 +49,13 @@ int main(void){
  // Suwak jasności działa także wtedy, gdy budżet ogranicza klatkę.
  memset(p,255,sizeof p);limit_frame(p,600,AUTO_IDLE,128);assert(frame_sum(p,600)<=1280 && frame_sum(p,600)>=1277);
  puts("Budżet PWM 1 A OK");
+  // Mapa dłuższa niż zapisana taśma obniża limit Auto, krótsza go nie podnosi.
+  assert(strip_leds_for(300,600)==600 && strip_leds_for(600,300)==600);
+  strip_leds=300;
+  assert(strip_grows(600) && !strip_grows(300) && budget_ma(AUTO_IDLE)==500);
+  strip_leds=strip_leds_for(strip_leds,600);
+  assert(budget_ma(AUTO_IDLE)==200);
+  // Ponowne Auto z mniejszą liczbą też nie schodzi poniżej mapy. Bez własnej mapy liczy się podana długość.
+  strip_leds=strip_leds_for(300,600);assert(budget_ma(AUTO_IDLE)==200);
+  assert(strip_leds_for(100,0)==100);
 }

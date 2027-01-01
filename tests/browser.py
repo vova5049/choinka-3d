@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(args=['--no-sandbox'])
-    p = browser.new_page()
+    p = browser.new_page(locale="pl-PL")
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.add_init_script("""window.sent=[];
@@ -48,10 +48,10 @@ with sync_playwright() as pw:
     p.fill('#letterWidth','10')
     assert '50/50' in p.inner_text('#textInfo')
     p.click('#upload')
-    p.wait_for_function('sent.length===3', timeout=3000)
+    p.wait_for_function('sent.length===4', timeout=3000)
     cmds=p.evaluate('sent')
     assert cmds[0]=='HELLO' and len(cmds[1].split()[1])==1800 and cmds[-1]=='LIGHT 1 110 3'
-    assert cmds[1].startswith('MAP7 ')
+    assert cmds[1].startswith('MAP7 ') and cmds[2]=='STATUS'
     payload=bytes.fromhex(cmds[1].split()[2])
     assert len(payload)==110 and payload[:5]==bytes([10,0x44,2,10,10]) and list(payload[105:])==[31,16,30,16,31]
     assert [int.from_bytes(payload[i:i+2],'little')&1023 for i in range(5,105,2)]==p.evaluate('grid')

@@ -8,7 +8,7 @@ from shutil import which
 
 with sync_playwright() as pw, TemporaryDirectory() as tmp:
     browser=pw.chromium.launch(args=['--no-sandbox','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream'])
-    p=browser.new_page()
+    p=browser.new_page(locale="pl-PL")
     errors=[]
     p.on("console",lambda msg:print(msg.text,flush=True) if msg.type=="error" else None)
     p.on("pageerror",lambda e: errors.append(str(e)))

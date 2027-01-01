@@ -1,108 +1,153 @@
 # Choinka 3D
 
-Sterownik taśmy WS2812B na choince. Kamera laptopa mierzy położenie każdej diody, a płytka wyświetla obrazy i animacje w przestrzeni.
+**English** · [Українська](README.uk.md) · [Polski](README.pl.md)
 
-*English: an ESP32-C6 controller for a WS2812B Christmas tree. A webcam maps the 3D position of every LED automatically, in the browser. The interface is in Polish.*
+An ESP32-C6 controller for a Christmas tree with a WS2812B strip. A laptop camera measures where every LED is, and the board shows pictures and animations in 3D space. “Choinka” is Polish for “Christmas tree”.
 
-![Panel z modelem choinki](docs/panel.png)
+[![Animated model of the tree: heart, star, snowflake, fire](docs/demo.gif)](https://vova5049.github.io/choinka-3d/Choinka.html#demo)
 
-- **Automatyczne mapowanie.** Ustawiasz kamerę i klikasz **Mapuj**. Pomiar działa w przeglądarce, bez chmury i bez dodatkowych programów.
-- **33 efekty na płytce.** Między innymi serce, gwiazda, tęcza, bryły 3D i biegnący napis. Działają bez komputera.
-- **Galeria i film z komputera.** 50 motywów w trzech wersjach albo własny plik wideo.
-- **Home Assistant przez MQTT.** Włączanie, jasność i wybór efektu.
+**[▶ Open the working demo](https://vova5049.github.io/choinka-3d/Choinka.html#demo)**. It runs in the browser and needs no hardware.
 
-## Czego potrzebujesz
+- **Automatic mapping.** Set up the camera and click **Map**. Everything runs in the browser, with no cloud service and no extra software.
+- **33 effects on the board.** Heart, star, rainbow, 3D solids, scrolling text and more. They run without a computer.
+- **Gallery and video from a computer.** 50 motifs in three versions, or your own video file.
+- **Home Assistant over MQTT.** On/off, brightness and effect.
+- **Panel in English, Ukrainian and Polish.** The scrolling text also supports Ukrainian letters.
+
+## What you need
 
 - Seeed Studio XIAO ESP32-C6 (4 MB).
-- Taśma WS2812B 5 V, kolejność GRB, do 720 diod.
-- Osobny zasilacz 5 V, konwerter poziomów 74AHCT125, rezystor 330 Ω, kondensator 1000 µF / 10 V i zabezpieczenie dobrane do taśmy.
-- Laptop z kamerą i Chrome lub Edge.
+- WS2812B strip, 5 V, GRB order, up to 720 LEDs.
+- A separate 5 V power supply, a 74AHCT125 level shifter, a 330 Ω resistor, a 1000 µF / 10 V capacitor and a fuse that suits the strip.
+- A laptop with a camera, and Chrome or Edge.
 
 ```
-XIAO D2 / GPIO2 ── 74AHCT125 ── 330 Ω ── DIN taśmy
-XIAO GND ───────── GND ───────────────── GND taśmy ── − zasilacza 5 V
-                   VCC ───────────────── +5 V taśmy ─ zabezpieczenie ─ + zasilacza 5 V
+XIAO D2 / GPIO2 ── 74AHCT125 ── 330 Ω ── strip DIN
+XIAO GND ───────── GND ───────────────── strip GND ── − of the 5 V supply
+                   VCC ───────────────── strip +5 V ─ fuse ─ + of the 5 V supply
 ```
 
-Nie zasilaj taśmy z płytki ani z USB. Najpierw połącz masy. Długą taśmę zasil z obu końców.
-Jeśli nie masz doświadczenia z instalacjami 5 V o dużym prądzie, poproś o pomoc elektryka lub elektronika.
+Do not power the strip from the board or from USB. Connect the grounds first. Power a long strip from both ends.
+If you have no experience with high-current 5 V wiring, ask an electrician or an electronics technician for help.
 
-> **Limit prądu to szacunek.** Program przyciemnia obraz tak, aby średni pobór płytki i taśmy był bliski 1 A. Zakłada 1 mA na diodę w spoczynku. Nie mierzy prądu i nie zastępuje bezpiecznika.
+> **The current limit is an estimate.** The program dims the image so that the average current of the board and the strip stays near 1 A. It assumes that every LED, lit or dark, uses 1 mA for itself. The real current and short peaks can exceed 1 A. It does not measure current and does not replace a fuse.
 
-## Uruchomienie
+## Getting started
 
-1. Podłącz płytkę przez USB. Otwórz [ESP Tool](https://espressif.github.io/esptool-js/) w Chrome. Wgraj `Choinka-C6.bin` pod adres `0x0`. Ten zapis kasuje ustawienia płytki.
-2. Otwórz `Choinka.html` z dysku w Chrome lub Edge. Kliknij **Połącz USB**.
-3. Wpisz liczbę diod.
-4. W sekcji 3 wpisz Wi-Fi 2,4 GHz i nowe hasło panelu (co najmniej 8 znaków). Kliknij **Zapisz i uruchom ponownie**. Przeglądarka tworzy wtedy certyfikat, osobny dla każdej płytki.
-5. Połącz USB ponownie i kliknij **Sprawdź połączenie**. Zapisz adres IP.
-6. W sekcji 3 kliknij **Auto 1 A**. Bez tego taśma pozostaje ciemna.
-7. Otwórz `https://ADRES-IP/`. Użytkownik to `choinka`. Przeglądarka ostrzeże o certyfikacie, bo wystawiła go Twoja płytka, a nie urząd certyfikacji.
+1. Connect the board over USB. Open [ESP Tool](https://espressif.github.io/esptool-js/) in Chrome. Write `Choinka-C6.bin` to address `0x0`. This erases the settings on the board.
+2. Open `Choinka.html` from your disk in Chrome or Edge. Click **Connect USB**.
+3. Enter the number of LEDs.
+4. In section 3, enter your 2.4 GHz Wi-Fi and a new panel password (at least 8 characters). Click **Save and restart**. The browser then creates a certificate that is unique to this board.
+5. Connect USB again and click **Check connection**. Write down the IP address.
+6. In section 3, click **Auto 1 A**. The strip stays dark until you do this.
+7. Open `https://IP-ADDRESS/`. The user name is `choinka`. The browser warns about the certificate for two reasons: your own panel created it, not a certificate authority, and it is issued for the name `choinka.local`, not for the IP address.
 
-> **Stan testów.** Mapowanie, efekty, aktualizacja przez Wi-Fi i Home Assistant działają na prawdziwej choince z 600 diodami. Konfiguracja nowej płytki przez USB (kroki 1–5) ma testy tylko w symulacji. Jeśli coś w niej nie działa, zgłoś to.
+> **Test status.** Mapping, effects, Wi-Fi updates and Home Assistant work on a real tree with 600 LEDs. Setting up a new board over USB (steps 1–5) has only been tested in simulation. Please open an issue if something there does not work.
 
-## Mapowanie
+## Mapping
 
-1. Owiń choinkę taśmą. Kierunek i liczba zwojów są dowolne.
-2. Postaw laptop nieruchomo na wysokości środka choinki. Cała taśma musi być w kadrze.
-3. Wyłącz migające lampki i telewizor, jeśli są w kadrze. Zgaszone światło skraca pomiar, ale nie jest konieczne.
-4. Kliknij **Mapuj**, sprawdź kadr i kliknij **Mapuj** jeszcze raz. Odejdź od choinki. Pomiar 600 diod trwa od 5 do 7 minut.
-5. Kliknij **Zapisz mapę i napis w XIAO**. Kliknij **Zapisz JSON**, aby mieć kopię.
+1. Wind the strip around the tree. Any direction and any number of turns will do.
+2. Place the laptop so that it cannot move, level with the middle of the tree. The whole strip must be in the frame.
+3. Turn off blinking lights and the TV if they are in the frame. A dark room makes mapping faster but is not required.
+4. Click **Map**, check the frame and click **Map** again. Step away from the tree. Mapping 600 LEDs takes 5 to 7 minutes.
+5. Click **Save map and text to XIAO**. Click **Save JSON** to keep a copy.
 
-Jedno ujęcie wystarcza do obrazów oglądanych z przodu. Boki i tył są wtedy obliczone.
-Aby je zmierzyć, okrąż choinkę w prawo co 90° i w każdym miejscu kliknij **Mapuj**.
+One scan is enough for pictures seen from the front. The sides and the back are then calculated.
+To measure them, go around the tree to the right in 90° steps and click **Map** at each stop.
 
-Dokładniejszą mapę 3D dają też dwa pomiary z dowolnych miejsc, najlepiej 30–60° od siebie. Zapisz każdy przez **Zapisz JSON** (przed drugim pomiarem wczytaj stronę od nowa) i połącz je na komputerze:
+Two scans from any two places, ideally 30–60° apart, also give a more accurate 3D map. Save each one with **Save JSON** (reload the page before the second scan) and combine them on a computer:
 
 ```bash
 pip install numpy scipy
-python3 tools/dwa_widoki.py przod.json drugi.json mapa.json
+python3 tools/dwa_widoki.py first.json second.json map.json
 ```
 
-Aby kształty wyglądały najlepiej ze środka między tymi miejscami, dopisz na końcu polecenia odstęp diod w milimetrach i kierunek, na przykład `16.67 0.5`.
+To make shapes look best from the middle between the two places, add the LED spacing in millimetres and the direction to the command, for example `16.67 0.5`. The messages of this script are in Polish.
 
-Potem wczytaj `mapa.json` w panelu i zapisz mapę w XIAO.
+Then load `map.json` in the panel and save the map to the XIAO.
 
-Jeśli gałęzie zasłaniają część diod, możesz je wzmocnić. Dopisz do pliku JSON pole `gain`: listę liczb całkowitych od 16 do 255, po jednej na diodę.
-64 nie zmienia jasności, 128 podwaja ją. Wzmocnienie działa w obrazach, od Serca do Deszczu. Limit prądu dalej obowiązuje. Panel nie mierzy tych wartości sam, a nowa mapa je kasuje.
+If branches hide some LEDs, you can boost them. Add a `gain` field to the JSON file: a list of integers from 16 to 255, one per LED.
+64 leaves the brightness unchanged and 128 doubles it. The boost works in the picture effects, from Heart to Rain. The current limit still applies. The panel does not measure these values itself, and a new map clears them.
 
-
-| Problem | Rozwiązanie |
+| Problem | Solution |
 |---|---|
-| „Kamera nie widzi diod” | Sprawdź kadr, zasilanie i tryb Auto 1 A. Zgaś światło. |
-| Mało znalezionych diod | Przysuń kamerę. Diody zasłonięte gałęziami i z tyłu są niewidoczne, to normalne. |
-| Brak zgody na kamerę | Otwórz panel przez `https://` albo plik `Choinka.html` z dysku. |
+| “The camera cannot see the LEDs” | Check the frame, the power and the Auto 1 A mode. Turn off the lights. |
+| Few LEDs found | Move the camera closer. LEDs behind branches and at the back are not visible. This is normal. |
+| No camera permission | Open the panel over `https://`, or open `Choinka.html` from your disk. |
 
-### Jak to działa
+### How mapping works
 
-1. Panel wyłącza automatykę ekspozycji, jeśli kamera na to pozwala, i zaznacza miejsca, które migają bez udziału taśmy.
-2. Sprawdza, która grupa diod reaguje na polecenia. Na niej dobiera ekspozycję i mierzy opóźnienie obrazu.
-3. Zapala po 16 diod. Grupy niewidoczne pomija. W pozostałych zapala każdą diodę osobno.
-4. Dla każdej diody zapisuje do czterech jasnych punktów. Potem wybiera ciąg, który może utworzyć taśma o stałym odstępie diod. W ten sposób odpadają odbicia.
-5. Z ruchu taśmy w obrazie odczytuje kierunek i tempo owinięcia. Na tej podstawie oblicza położenie diod za choinką.
+1. The panel turns off automatic exposure if the camera allows it, and marks places that flicker on their own.
+2. It finds a group of LEDs that reacts to commands. With that group it sets the exposure and measures the image delay.
+3. It lights 16 LEDs at a time and skips groups that the camera cannot see. In the other groups it lights each LED separately.
+4. For each LED it stores up to four bright points. It then picks the sequence that a strip with fixed LED spacing could form. This removes reflections.
+5. From the strip’s movement in the image it reads the direction and the rate of winding. It uses them to calculate the LEDs behind the tree.
 
-Na choince z 600 diodami panel znalazł z przodu 192 diody. Dwa kolejne pomiary w ciemności dały ten sam zestaw. Przy zapalonych lampach znalazł 190 diod, z czego 187 tych samych.
-Pomiar porównany z osobnym skanem kontrolnym różnił się o 0,3 piksela (mediana).
-Algorytm ma też testy na sztucznych choinkach o znanych położeniach diod: `node tests/scan.js`.
+On a tree with 600 LEDs, the panel found 192 LEDs from the front. Two scans in a row in the dark gave the same set. With the lamps on it found 190 LEDs, 187 of them the same.
+Compared with a separate control scan, positions differed by 0.3 pixel (median).
+The algorithm is also tested on simulated trees with known LED positions: `node tests/scan.js`.
 
 ## Home Assistant
 
-W sekcji 3 rozwiń **Home Assistant przez MQTT**. Wpisz adres brokera, użytkownika i hasło. Lampa pojawi się w integracji MQTT.
-Przy zmianie brokera podaj hasło jeszcze raz. Połączenie `mqtts://` wymaga pliku certyfikatu CA brokera. Połączenie `mqtt://` nie szyfruje hasła.
+In section 3, open **Home Assistant over MQTT**. Enter the broker address, user and password. The light appears in the MQTT integration.
+When you change the broker, enter the user, password and identifier again. An `mqtts://` connection needs the broker’s CA certificate file. An `mqtt://` connection does not encrypt the password.
 
-## Aktualizacja
+Home Assistant shows the effect names in Polish:
 
-W panelu Wi-Fi wybierz `Aktualizacja-C6.bin` i kliknij **Wgraj firmware**. Mapa i ustawienia zostają.
-Jeśli nowy program nie uruchomi panelu w ciągu 120 s, płytka wraca do poprzedniego.
+<details><summary>Effect names</summary>
 
-Pamięć płytki nie jest szyfrowana. Zawiera hasło Wi-Fi. Nie udostępniaj zrzutu pamięci i nie wystawiaj panelu do internetu.
+| Polish | English |
+|---|---|
+| Fala | Wave |
+| Tęcza | Rainbow |
+| Śnieg | Snow |
+| Napis | Text |
+| Stały | Solid |
+| Pierścienie | Rings |
+| Spirala | Spiral |
+| Radar | Radar |
+| Echo | Echo |
+| Kurtyna | Curtain |
+| Pokaz 3D | 3D show |
+| Skos | Slant |
+| Głębia | Depth |
+| Kula | Sphere |
+| Sześcian | Cube |
+| Torus | Torus |
+| Bryły 3D | 3D solids |
+| Serce | Heart |
+| Błyskawica | Lightning |
+| Nuta | Music note |
+| Gwiazda | Star |
+| Choinka | Tree |
+| Śnieżynka | Snowflake |
+| Ogień | Fire |
+| Wiatrak | Pinwheel |
+| Kometa | Comet |
+| Promienie | Rays |
+| Pasy | Stripes |
+| Łuk tęczy | Rainbow arc |
+| Kręgi | Circles |
+| Fale | Waves |
+| Deszcz | Rain |
+| Galeria | Gallery |
 
-## Budowa ze źródeł
+</details>
 
-- `./build.sh` buduje program w ESP-IDF 6.1.1 i składa panel do `Choinka.html`.
-- `./check.sh` uruchamia testy. Wymaga Node 22, kompilatora C, Pythona z Playwright i FFmpeg.
-- `web/` zawiera panel, `main/` program płytki. Kształty na płytkę generuje `tools/motifs.py` z `web/gallery.js`.
+## Updating
 
-Licencja: [MIT](LICENSE). Gotowy program zawiera biblioteki innych autorów: [licencje bibliotek](LICENCJE-BIBLIOTEK.txt).
+In the Wi-Fi panel, choose `Aktualizacja-C6.bin` (the update file) and click **Upload firmware**. The map and the settings stay.
+If the new program does not start the panel within 120 s, the board returns to the previous one.
 
-Szczegóły budowy i algorytmów: [Jak to działa](docs/jak-to-dziala.md).
+The board’s memory is not encrypted and holds your Wi-Fi password. Do not share a memory dump, and do not expose the panel to the internet.
+
+## Building from source
+
+- `./build.sh` builds the program with ESP-IDF 6.1.1 and packs the panel into `Choinka.html`.
+- `./check.sh` runs the tests. It needs Node 22, a C compiler, Python with Playwright, and FFmpeg.
+- `web/` holds the panel and `main/` the board program. `tools/motifs.py` generates the shapes for the board from `web/gallery.js`.
+- `web/lang.js` holds the translations, one line per phrase. Comments in the code are in Polish.
+
+Licence: [MIT](LICENSE). The compiled program includes libraries by other authors: [library licences](LICENCJE-BIBLIOTEK.txt).
+
+Design and algorithms in detail: [How it works](docs/how-it-works.md).

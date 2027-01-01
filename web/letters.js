@@ -42,16 +42,39 @@ const glyphs = {
   ".": [0, 0, 0, 0, 4],
   "-": [0, 0, 14, 0, 0],
   "♥": [10, 31, 31, 14, 4],
+  Б: [31, 16, 30, 17, 30],
+  Г: [31, 16, 16, 16, 16],
+  Ґ: [1, 31, 16, 16, 16],
+  Д: [14, 10, 10, 31, 17],
+  Є: [15, 16, 28, 16, 15],
+  Ж: [21, 14, 4, 14, 21],
+  З: [30, 1, 14, 1, 30],
+  И: [17, 19, 21, 25, 17],
+  Ї: [10, 0, 14, 4, 14],
+  Й: [4, 17, 19, 21, 25],
+  Л: [7, 9, 9, 9, 17],
+  П: [31, 17, 17, 17, 17],
+  У: [17, 17, 15, 1, 14],
+  Ф: [14, 21, 21, 14, 4],
+  Ц: [18, 18, 18, 31, 1],
+  Ч: [17, 17, 15, 1, 1],
+  Ш: [21, 21, 21, 21, 31],
+  Щ: [21, 21, 21, 31, 1],
+  Ь: [16, 16, 30, 17, 30],
+  Ю: [18, 21, 29, 21, 18],
+  Я: [15, 17, 15, 9, 17],
 };
+// Cyrylica o tym samym kształcie co litery łacińskie.
+[..."АВЕІКМНОРСТХ"].forEach((c, i) => (glyphs[c] = glyphs["ABEIKMHOPCTX"[i]]));
 function letters(text) {
-  const clean = text
-    .toUpperCase()
-    .replaceAll("Ł", "L")
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .trim()
-    .replace(/\s+/g, " ");
-  return [...(clean || " ")].slice(0, 32).map((c) => glyphs[c] || glyphs["?"]);
+  const clean = text.toUpperCase().normalize("NFC").trim().replace(/\s+/g, " ") || " ";
+  // Ї i Й mają własny kształt. Inne znaki diakrytyczne tracą ogonek.
+  const plainLetter = (c) => c.replace("Ł", "L").normalize("NFD").replace(/\p{M}/gu, "");
+  return [...clean]
+    .map((c) => (glyphs[c] ? c : plainLetter(c)))
+    .filter(Boolean)
+    .slice(0, 32)
+    .map((c) => glyphs[c] || glyphs["?"]);
 }
 
 // Dopasuj prostokąt do punktów widocznych od strony widza.
